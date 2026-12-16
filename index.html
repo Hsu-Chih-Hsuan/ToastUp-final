@@ -9,10 +9,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
-      --bg-cream: #F4F1EA;
+      --bg-cream: #f4f2ea;
       --card-white: #FFFFFF;
       --toast-brown: #56392d;
-      --toast-orange: #C45C33;
+      --toast-orange: #c26042;
+      --toast-butter: #f9d46d;
       --alert-red: #C43D2B;
       --text-muted: #8C7B6E;
       --border-line: #EFECE6;
@@ -21,187 +22,361 @@
     body { background-color: #E5E0D8; display: flex; justify-content: center; min-height: 100vh; }
     .app-container { width: 100%; max-width: 420px; min-height: 100vh; background-color: var(--bg-cream); color: var(--toast-brown); position: relative; overflow-x: hidden; padding: 24px 20px 40px; display: flex; flex-direction: column; }
 
-    /* ================= 開機畫面：暖心設計概念動畫 ================= */
+    /* ================= 暖心進入畫面（療癒繪本風・家庭吐司家族動畫） ================= */
     #splash-screen {
       position: fixed;
       inset: 0;
       max-width: 420px;
       margin: 0 auto;
-      background: radial-gradient(circle at 50% 42%, #FAF6EE 0%, var(--bg-cream) 72%);
+      background-color: #f4f2ea;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 32px 28px;
+      padding: 24px 20px;
       z-index: 999;
-      cursor: pointer;
-      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s ease;
+      overflow: hidden;
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s ease;
     }
-    #splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    #splash-screen.hidden {
+      opacity: 0;
+      transform: translateY(-20px);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* 背景柔和暖光與漂浮雲朵光暈 */
+    .splash-warm-aura {
+      position: absolute;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(249, 212, 109, 0.62) 0%, rgba(194, 96, 66, 0.12) 50%, rgba(244, 242, 234, 0) 74%);
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.45);
+      opacity: 0;
+      pointer-events: none;
+      animation: auraBloom 1.8s cubic-bezier(0.22, 1, 0.36, 1) 3.8s forwards;
+    }
+    @keyframes auraBloom {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.45); }
+      65%  { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+      100% { opacity: 0.95; transform: translate(-50%, -50%) scale(1); }
+    }
 
     .splash-stage {
       position: relative;
+      width: 100%;
+      max-width: 350px;
       display: flex;
       flex-direction: column;
       align-items: center;
+      z-index: 2;
+    }
+
+    /* 品牌標題（第四幕溫柔浮現） */
+    .splash-brand-header {
       text-align: center;
-      width: 100%;
-    }
-
-    /* 暖陽呼吸光暈：象徵停下來的溫暖片刻 */
-    .splash-warm-glow {
-      position: absolute;
-      top: -22px;
-      width: 176px;
-      height: 176px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(242, 193, 125, 0.38) 0%, rgba(196, 92, 51, 0.10) 52%, rgba(244, 241, 234, 0) 75%);
-      pointer-events: none;
+      margin-bottom: 4px;
       opacity: 0;
-      transform: scale(0.7);
-      animation: warmGlowBreathe 2.8s ease-out forwards;
+      transform: translateY(14px);
+      animation: brandReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 4.55s forwards;
     }
-
-    .splash-illustration {
-      position: relative;
-      width: 136px;
-      height: 118px;
-      margin-bottom: 10px;
-      z-index: 1;
-    }
-
-    /* 烤麵包機拉桿輕壓 -> 兩片吐司暖心彈起靠近 */
-    .splash-lever {
-      transform-origin: 114px 86px;
-      animation: leverPress 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .splash-slice-back {
-      transform-origin: 54px 96px;
-      opacity: 0;
-      animation: sliceLeftPop 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
-    }
-    .splash-slice-front {
-      transform-origin: 76px 96px;
-      opacity: 0;
-      animation: sliceRightPop 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.38s forwards;
-    }
-
-    /* 裊裊升起的溫度熱氣與連結愛心 */
-    .splash-steam-1 {
-      opacity: 0;
-      animation: steamFloat 2.1s ease-out 0.85s forwards;
-    }
-    .splash-steam-2 {
-      opacity: 0;
-      animation: steamFloat 2.1s ease-out 1.05s forwards;
-    }
-    .splash-heart {
-      transform-origin: 66px 26px;
-      opacity: 0;
-      animation: heartRise 1.9s cubic-bezier(0.22, 1, 0.36, 1) 0.95s forwards;
-    }
-
     .splash-brand-title {
-      font-size: 30px;
-      font-weight: 800;
+      font-size: 32px;
+      font-weight: 900;
       letter-spacing: 0.6px;
-      color: var(--toast-brown);
-      opacity: 0;
-      animation: textFadeUp 0.6s ease-out 0.65s forwards;
+      color: #56392d;
+      line-height: 1.1;
+    }
+    .splash-brand-title span {
+      color: #c26042;
     }
 
-    .splash-divider {
-      width: 0;
-      height: 2.5px;
+    /* 主舞台 SVG 畫布（放大並留足呼吸空間） */
+    .splash-scene-svg {
+      width: 340px;
+      height: 245px;
+      overflow: visible;
+      user-select: none;
+    }
+
+    /* 背景軟綿綿雲朵漂浮 */
+    .bg-soft-cloud-1 { animation: cloudDrift 6s ease-in-out infinite; }
+    .bg-soft-cloud-2 { animation: cloudDrift 7s ease-in-out 1.2s infinite reverse; }
+    @keyframes cloudDrift {
+      0%, 100% { transform: translateX(0px) translateY(0px); }
+      50%      { transform: translateX(6px) translateY(-3px); }
+    }
+
+    /* 第一幕：柔和捲曲的微風曲線（取代生硬直線），隨節奏放慢並消散 */
+    .breeze-swirl {
+      stroke-dasharray: 90;
+      stroke-dashoffset: 90;
+      opacity: 0;
+    }
+    .breeze-1 { animation: swirlDissolve 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards; }
+    .breeze-2 { animation: swirlDissolve 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards; }
+    @keyframes swirlDissolve {
+      0%   { opacity: 0; stroke-dashoffset: 90; transform: translateX(-14px); }
+      40%  { opacity: 0.65; stroke-dashoffset: 0; }
+      100% { opacity: 0; stroke-dashoffset: -90; transform: translateX(18px); }
+    }
+
+    /* 第一幕～第二幕：胖嘟嘟吐司機登場、壓桿蓄力、彈出後溫柔退場（慢節奏 4.4s） */
+    #splash-toaster-group {
+      transform-origin: 170px 198px;
+      animation: toasterLifecycle 4.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes toasterLifecycle {
+      0%    { opacity: 0; transform: translateY(20px) scale(0.9); }
+      14%   { opacity: 1; transform: translateY(0px) scale(1); }
+      28%   { transform: translateY(0px) scale(1); }
+      38%   { transform: translateY(5px) scaleX(1.06) scaleY(0.92); } /* 溫柔壓桿蓄力 */
+      45%   { transform: translateY(-4px) scaleX(0.96) scaleY(1.05); } /* 叮！彈出瞬間 */
+      52%   { transform: translateY(0px) scale(1); }
+      84%   { opacity: 1; transform: translateY(0px) scale(1); }
+      100%  { opacity: 0; transform: translateY(22px) scale(0.92); pointer-events: none; }
+    }
+
+    #toaster-lever-knob {
+      animation: leverPressSlow 4.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes leverPressSlow {
+      0%, 16%  { transform: translateY(0px); }
+      32%, 44% { transform: translateY(18px); }
+      50%, 100%{ transform: translateY(0px); }
+    }
+
+    /* 吐司機蓄力時發出的溫暖奶油光暈 */
+    #toaster-warm-glow {
+      opacity: 0;
+      animation: toasterGlowPulse 4.35s ease-in-out forwards;
+    }
+    @keyframes toasterGlowPulse {
+      0%, 22%  { opacity: 0; }
+      36%, 46% { opacity: 0.85; }
+      65%, 100%{ opacity: 0; }
+    }
+
+    /* 圓弧陶瓷早餐盤（吐司機退場後溫柔浮現，取代生硬直線） */
+    #splash-cozy-plate {
+      opacity: 0;
+      transform-origin: 170px 198px;
+      transform: translateY(12px) scale(0.9);
+      animation: plateAppear 0.95s cubic-bezier(0.22, 1, 0.36, 1) 3.65s forwards;
+    }
+    @keyframes plateAppear {
+      0%   { opacity: 0; transform: translateY(12px) scale(0.9); }
+      100% { opacity: 1; transform: translateY(0px) scale(1); }
+    }
+
+    /* 四塊可愛吐司家庭角色：從容彈出 -> 落地Q彈 -> 靠在一起 -> 溫馨搖擺（總長 5.0s） */
+    .family-toast-actor {
+      cursor: pointer;
+    }
+
+    /* 1. 厚片爸爸吐司（2.0s 彈出） */
+    #toast-dad-wrap {
+      transform-origin: 102px 190px;
+      opacity: 0;
+      animation: popAndHuddleDad 5.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes popAndHuddleDad {
+      0%, 38%   { opacity: 0; transform: translate(0px, 36px) scale(0.82); }
+      46%       { opacity: 1; transform: translate(0px, -42px) scaleX(0.92) scaleY(1.1); }
+      54%       { opacity: 1; transform: translate(0px, 3px) scaleX(1.07) scaleY(0.93); }
+      60%       { opacity: 1; transform: translate(0px, -5px) scale(1); }
+      66%       { opacity: 1; transform: translate(0px, 0px) scale(1); }
+      80%       { opacity: 1; transform: translate(0px, 0px) rotate(0deg); }
+      88%       { opacity: 1; transform: translate(9px, -10px) rotate(3.5deg); }
+      95%, 100% { opacity: 1; transform: translate(13px, 0px) rotate(2deg); }
+    }
+
+    /* 2. 奶油媽媽吐司（2.45s 彈出） */
+    #toast-mom-wrap {
+      transform-origin: 148px 190px;
+      opacity: 0;
+      animation: popAndHuddleMom 5.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes popAndHuddleMom {
+      0%, 47%   { opacity: 0; transform: translate(0px, 36px) scale(0.82); }
+      55%       { opacity: 1; transform: translate(0px, -46px) rotate(-5deg) scaleX(0.93) scaleY(1.08); }
+      63%       { opacity: 1; transform: translate(0px, 3px) rotate(2deg) scaleX(1.06) scaleY(0.94); }
+      69%       { opacity: 1; transform: translate(0px, 0px) rotate(0deg) scale(1); }
+      80%       { opacity: 1; transform: translate(0px, 0px); }
+      88%       { opacity: 1; transform: translate(3px, -9px) rotate(-2.5deg); }
+      95%, 100% { opacity: 1; transform: translate(4px, 0px) rotate(-1.2deg); }
+    }
+
+    /* 3. 小方孩子吐司（2.9s 彈出，落地多彈跳一下站穩） */
+    #toast-kid-wrap {
+      transform-origin: 194px 190px;
+      opacity: 0;
+      animation: popAndHuddleKid 5.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes popAndHuddleKid {
+      0%, 56%   { opacity: 0; transform: translate(0px, 32px) scale(0.8); }
+      64%       { opacity: 1; transform: translate(0px, -50px) rotate(7deg) scale(1.06); }
+      70%       { opacity: 1; transform: translate(0px, 3px) rotate(-8deg) scaleX(1.08) scaleY(0.92); }
+      75%       { opacity: 1; transform: translate(0px, -13px) rotate(4deg) scale(1); }
+      80%       { opacity: 1; transform: translate(0px, 0px) rotate(0deg); }
+      89%       { opacity: 1; transform: translate(-4px, -10px) rotate(-3deg); }
+      96%, 100% { opacity: 1; transform: translate(-5px, 0px) rotate(0.8deg); }
+    }
+
+    /* 4. 圓滾滾小圓包（3.35s 彈出，滾動靠攏） */
+    #toast-baby-wrap {
+      transform-origin: 236px 190px;
+      opacity: 0;
+      animation: popAndHuddleBaby 5.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes popAndHuddleBaby {
+      0%, 65%   { opacity: 0; transform: translate(0px, 30px) scale(0.78); }
+      73%       { opacity: 1; transform: translate(4px, -38px) rotate(12deg); }
+      79%       { opacity: 1; transform: translate(6px, 3px) rotate(-6deg) scaleX(1.08) scaleY(0.92); }
+      84%       { opacity: 1; transform: translate(6px, -6px) rotate(3deg); }
+      88%       { opacity: 1; transform: translate(6px, 0px) rotate(0deg); }
+      93%       { opacity: 1; transform: translate(-7px, -8px) rotate(-5deg); }
+      98%, 100% { opacity: 1; transform: translate(-11px, 0px) rotate(-2.5deg); }
+    }
+
+    /* 定格後的溫馨呼吸搖擺（5.0s 後接手內部群組，陪伴使用者互動） */
+    .toast-idle-sway-1 { animation: cozySway 2.8s ease-in-out 5.0s infinite; transform-origin: center bottom; }
+    .toast-idle-sway-2 { animation: cozySway 2.8s ease-in-out 5.25s infinite; transform-origin: center bottom; }
+    .toast-idle-sway-3 { animation: cozySway 2.8s ease-in-out 5.5s infinite; transform-origin: center bottom; }
+    .toast-idle-sway-4 { animation: cozySway 2.8s ease-in-out 5.75s infinite; transform-origin: center bottom; }
+
+    @keyframes cozySway {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50%      { transform: translateY(-3.5px) rotate(2deg); }
+    }
+
+    /* 點擊吐司彩蛋：超Q彈跳躍與搖晃 */
+    .toast-tap-bounce {
+      animation: tapToastJump 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+      transform-origin: center bottom;
+    }
+    @keyframes tapToastJump {
+      0%   { transform: translateY(0) scale(1); }
+      22%  { transform: translateY(4px) scaleX(1.14) scaleY(0.86); }
+      52%  { transform: translateY(-24px) scaleX(0.91) scaleY(1.12) rotate(-5deg); }
+      78%  { transform: translateY(2px) scaleX(1.05) scaleY(0.95) rotate(3deg); }
+      100% { transform: translateY(0) scale(1) rotate(0deg); }
+    }
+
+    /* 第三幕：靠在一起時冒出的愛心熱氣（4.1s 開始飄起） */
+    .warm-steam-heart {
+      opacity: 0;
+      transform-origin: center;
+    }
+    .steam-1 { animation: floatSteamHeart 2.6s ease-out 4.1s infinite; }
+    .steam-2 { animation: floatSteamHeart 2.6s ease-out 4.5s infinite; }
+    .steam-3 { animation: floatSteamHeart 2.6s ease-out 4.9s infinite; }
+    @keyframes floatSteamHeart {
+      0%   { opacity: 0; transform: translateY(8px) scale(0.5); }
+      30%  { opacity: 0.95; transform: translateY(-6px) scale(1); }
+      100% { opacity: 0; transform: translateY(-28px) scale(0.85); }
+    }
+
+    /* 互動點擊冒出的奶油愛心與星光粒子 */
+    .tap-heart-particle {
+      animation: popTapHeart 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      pointer-events: none;
+    }
+    @keyframes popTapHeart {
+      0%   { opacity: 0; transform: translateY(0) scale(0.35); }
+      28%  { opacity: 1; transform: translateY(-16px) scale(1.18); }
+      100% { opacity: 0; transform: translateY(-44px) scale(0.88); }
+    }
+
+    /* 第四幕：Slogan 與設計理念文字（4.75s 溫柔登場） */
+    .splash-copy-block {
+      text-align: center;
+      margin-top: 6px;
+      opacity: 0;
+      transform: translateY(14px);
+      animation: brandReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 4.75s forwards;
+    }
+    .splash-slogan-pill {
+      display: inline-block;
+      background: #f9d46d;
+      color: #56392d;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      padding: 7px 18px;
       border-radius: 99px;
-      background-color: var(--toast-orange);
-      margin: 12px auto 14px;
-      opacity: 0.85;
-      animation: dividerExpand 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.9s forwards;
+      box-shadow: 0 4px 14px rgba(249, 212, 109, 0.5);
+      margin-bottom: 10px;
     }
-
-    .splash-concept {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      opacity: 0;
-      animation: textFadeUp 0.7s ease-out 1.08s forwards;
-    }
-    .splash-concept-main {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--toast-brown);
-      letter-spacing: 0.8px;
-      line-height: 1.5;
-    }
-    .splash-concept-sub {
+    .splash-concept-text {
       font-size: 12.5px;
       font-weight: 600;
-      color: var(--toast-orange);
-      letter-spacing: 0.6px;
-      line-height: 1.5;
+      color: #8C7B6E;
+      line-height: 1.6;
+      max-width: 280px;
+      margin: 0 auto;
+    }
+    @keyframes brandReveal {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
 
-    .splash-skip-hint {
-      position: absolute;
-      bottom: 34px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 11px;
-      font-weight: 600;
-      color: #A59789;
-      letter-spacing: 1px;
+    /* 底部互動提示與進入按鈕（5.05s 登場，需手動點擊才進入首頁） */
+    .splash-footer-actions {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
       opacity: 0;
-      animation: hintFadeIn 0.6s ease-out 1.55s forwards;
+      animation: brandReveal 0.75s ease-out 5.05s forwards;
     }
-
-    @keyframes warmGlowBreathe {
-      0% { opacity: 0; transform: scale(0.7); }
-      35% { opacity: 1; transform: scale(1.04); }
-      75% { opacity: 0.92; transform: scale(0.98); }
-      100% { opacity: 1; transform: scale(1.03); }
+    .splash-tap-hint {
+      font-size: 12px;
+      font-weight: 700;
+      color: #c26042;
+      background: rgba(249, 212, 109, 0.28);
+      padding: 4px 12px;
+      border-radius: 99px;
     }
-    @keyframes leverPress {
-      0% { transform: translateY(0); }
-      12% { transform: translateY(10px); }
-      22% { transform: translateY(10px); }
-      34% { transform: translateY(0); }
-      100% { transform: translateY(0); }
+    .splash-btn-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    @keyframes sliceLeftPop {
-      0% { opacity: 0; transform: translateY(34px) scale(0.92) rotate(0deg); }
-      52% { opacity: 1; transform: translateY(-7px) scale(1.03) rotate(-6deg); }
-      78% { opacity: 1; transform: translateY(1px) scale(0.99) rotate(-3deg); }
-      100% { opacity: 1; transform: translateY(0) scale(1) rotate(-4deg); }
+    .splash-enter-btn {
+      background: #c26042;
+      color: #FFFFFF;
+      border: none;
+      padding: 12px 26px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(194, 96, 66, 0.3);
+      transition: transform 0.15s ease, background 0.15s ease;
     }
-    @keyframes sliceRightPop {
-      0% { opacity: 0; transform: translateY(36px) scale(0.92) rotate(0deg); }
-      52% { opacity: 1; transform: translateY(-9px) scale(1.03) rotate(5deg); }
-      78% { opacity: 1; transform: translateY(1px) scale(0.99) rotate(2deg); }
-      100% { opacity: 1; transform: translateY(0) scale(1) rotate(3deg); }
+    .splash-enter-btn:active {
+      transform: scale(0.95);
     }
-    @keyframes steamFloat {
-      0% { opacity: 0; transform: translateY(8px); }
-      35% { opacity: 0.75; transform: translateY(0); }
-      100% { opacity: 0.45; transform: translateY(-7px); }
+    .splash-replay-btn {
+      background: #FFFFFF;
+      color: #56392d;
+      border: 1.5px solid #D8CFC4;
+      padding: 11px 14px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
     }
-    @keyframes heartRise {
-      0% { opacity: 0; transform: translateY(12px) scale(0.5); }
-      40% { opacity: 1; transform: translateY(-2px) scale(1.12); }
-      70% { opacity: 1; transform: translateY(-5px) scale(0.98); }
-      100% { opacity: 0.95; transform: translateY(-6px) scale(1); }
-    }
-    @keyframes dividerExpand {
-      from { width: 0; opacity: 0; }
-      to { width: 34px; opacity: 0.85; }
-    }
-    @keyframes hintFadeIn {
-      from { opacity: 0; }
-      to { opacity: 0.85; }
-    }
-    @keyframes textFadeUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+    .splash-replay-btn:active {
+      transform: scale(0.95);
+      background: #FAF8F5;
     }
 
     /* ================= 完成任務：夾吐司片過場動畫 ================= */
@@ -210,7 +385,7 @@
       inset: 0;
       max-width: 420px;
       margin: 0 auto;
-      background: rgba(244, 241, 234, 0.92);
+      background: rgba(244, 242, 234, 0.92);
       backdrop-filter: blur(4px);
       display: flex;
       flex-direction: column;
@@ -270,7 +445,7 @@
     .mode-switch {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      background: #F4F1EA;
+      background: #f4f2ea;
       padding: 4px;
       border-radius: 14px;
       margin-bottom: 16px;
@@ -487,7 +662,7 @@
       margin-bottom: 12px;
     }
     .family-code-tag {
-      background: #F4F1EA;
+      background: #f4f2ea;
       padding: 3px 9px;
       border-radius: 99px;
       color: var(--toast-brown);
@@ -542,7 +717,7 @@
       justify-content: center;
       box-shadow: 0 2px 4px rgba(0,0,0,0.08);
     }
-    .toast-rank-badge.rank-1 { background: #E9A83B; color: #FFF; }
+    .toast-rank-badge.rank-1 { background: #f9d46d; color: #56392d; }
     .toast-rank-badge.rank-2 { background: #B8AFA6; color: #FFF; }
     .toast-rank-badge.rank-3 { background: #C98A63; color: #FFF; }
     .toast-slice-pts {
@@ -615,9 +790,9 @@
     .person-item.selected .person-name { color: var(--toast-orange); font-weight: 800; }
 
     @keyframes pulse-btn {
-      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(196, 92, 51, 0.4); }
-      70% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(196, 92, 51, 0); }
-      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(196, 92, 51, 0); }
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(194, 96, 66, 0.4); }
+      70% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(194, 96, 66, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(194, 96, 66, 0); }
     }
     .claim-footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--border-line); }
     .claim-btn { display: flex; align-items: center; gap: 8px; background: var(--toast-orange); color: #FFF; border: none; padding: 11px 18px; border-radius: 99px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
@@ -728,59 +903,179 @@
 <body>
 
 <div class="app-container">
-  <!-- 1. 開機畫面：暖心設計概念動畫 -->
-  <div id="splash-screen" onclick="dismissSplashScreen()">
-    <div class="splash-stage">
-      <div class="splash-warm-glow"></div>
+  <!-- 1. 暖心進入畫面（療癒繪本風・家庭吐司家族動畫：Pop up a moment together.） -->
+  <div id="splash-screen">
+    <div class="splash-warm-aura"></div>
 
-      <!-- 暖心小動畫：烤麵包機彈起兩片彼此靠近的吐司與溫度熱氣 -->
-      <svg class="splash-illustration" viewBox="0 0 136 118" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <!-- 裁切吐司底部，讓吐司像是從烤麵包機插槽暖暖彈出 -->
-          <clipPath id="toaster-slot-clip">
-            <rect x="16" y="0" width="96" height="92" />
-          </clipPath>
-        </defs>
+    <div class="splash-stage" id="splash-stage">
+      <div class="splash-brand-header">
+        <div class="splash-brand-title">Toast<span>UP</span></div>
+      </div>
 
-        <!-- 裊裊升起的暖心熱氣與小愛心 -->
-        <path class="splash-steam-1" d="M46 36C44 31 48 27 46 22" stroke="#C45C33" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
-        <path class="splash-steam-2" d="M84 35C86 30 82 26 84 21" stroke="#C45C33" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
-        <path class="splash-heart" d="M66 31.5C66 31.5 60.2 27.6 60.2 23.8C60.2 21.8 61.8 20.3 63.7 20.3C64.9 20.3 65.7 20.9 66 21.7C66.3 20.9 67.1 20.3 68.3 20.3C70.2 20.3 71.8 21.8 71.8 23.8C71.8 27.6 66 31.5 66 31.5Z" fill="#C45C33"/>
+      <svg class="splash-scene-svg" id="splash-scene-svg" viewBox="0 0 340 245" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- 背景軟綿綿雲朵與晨光小點綴（全圓弧有機曲線） -->
+        <path class="bg-soft-cloud-1" d="M36 68 C36 61, 44 57, 50 61 C54 54, 66 54, 70 61 C76 58, 84 62, 84 68 C84 74, 78 77, 71 77 H47 C40 77, 36 74, 36 68 Z" fill="#f9d46d" opacity="0.38"/>
+        <path class="bg-soft-cloud-2" d="M254 54 C254 48, 261 45, 266 48 C270 42, 280 42, 284 48 C289 45, 296 49, 296 54 C296 59, 291 62, 285 62 H263 C257 62, 254 59, 254 54 Z" fill="#c26042" opacity="0.16"/>
 
-        <!-- 兩片一起彈出的吐司（象徵家人相聚與共同參與） -->
-        <g clip-path="url(#toaster-slot-clip)">
-          <!-- 左側吐司片 -->
-          <g class="splash-slice-back">
-            <path d="M35 92V56C35 56 26 44 41 44H59C74 44 65 56 65 56V89C65 90.6569 63.6569 92 62 92H35Z" fill="#F3E5D0" stroke="#56392d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M41.5 48.5C36.5 48.5 38 53.5 39.5 55.5" stroke="#FFFDF9" stroke-width="1.6" stroke-linecap="round"/>
+        <!-- 第一幕：柔和捲曲的微風曲線（象徵忙碌日常慢慢停下來） -->
+        <path class="breeze-swirl breeze-1" d="M32 96 C52 86, 68 106, 86 94 C94 89, 92 81, 85 83 C79 85, 81 94, 92 94" stroke="#56392d" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+        <path class="breeze-swirl breeze-2" d="M242 86 C262 76, 278 96, 298 84 C306 79, 304 71, 297 73 C291 75, 293 84, 304 84" stroke="#c26042" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+
+        <!-- 第三幕：家人靠在一起時冒出的愛心熱氣 -->
+        <g id="splash-steam-hearts">
+          <path class="warm-steam-heart steam-1" d="M132 82 C132 77, 125 77, 125 82 C125 87, 132 92, 132 92 C132 92, 139 87, 139 82 C139 77, 132 77, 132 82 Z" fill="#f9d46d" stroke="#56392d" stroke-width="1.8" stroke-linejoin="round"/>
+          <path class="warm-steam-heart steam-2" d="M170 68 C170 62, 162 62, 162 68 C162 74, 170 80, 170 80 C170 80, 178 74, 178 68 C178 62, 170 62, 170 68 Z" fill="#c26042" stroke="#56392d" stroke-width="1.8" stroke-linejoin="round"/>
+          <path class="warm-steam-heart steam-3" d="M208 84 C208 79, 202 79, 202 84 C202 88, 208 93, 208 93 C208 93, 214 88, 214 84 C214 79, 208 79, 208 84 Z" fill="#f9d46d" stroke="#56392d" stroke-width="1.8" stroke-linejoin="round"/>
+        </g>
+
+        <!-- 圓弧陶瓷早餐盤（吐司機退場後浮現，承接吐司一家人） -->
+        <g id="splash-cozy-plate">
+          <!-- 盤底柔和投影 -->
+          <ellipse cx="170" cy="204" rx="116" ry="11" fill="#56392d" opacity="0.1"/>
+          <!-- 圓弧早餐盤身 -->
+          <path d="M52 192 C52 186, 104 183, 170 183 C236 183, 288 186, 288 192 C288 201, 236 207, 170 207 C104 207, 52 201, 52 192 Z" fill="#f9d46d" stroke="#56392d" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M68 191 C68 188, 114 186, 170 186 C226 186, 272 188, 272 191 C272 195, 226 198, 170 198 C114 198, 68 195, 68 191 Z" fill="#f4f2ea"/>
+        </g>
+
+        <!-- 四塊超可愛吐司家庭成員（可隨時點擊彈跳互動！） -->
+        <g id="family-toast-cast">
+          <!-- 角色 1：厚片爸爸吐司（焦糖烤邊＋暖心微笑＋小手手） -->
+          <g id="toast-dad-wrap" class="family-toast-actor" onclick="bounceSplashToast(this, 102, 104)">
+            <g class="toast-idle-sway-1">
+              <!-- 左手小圓臂 -->
+              <path d="M76 160 C68 158, 66 165, 73 168" stroke="#56392d" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+              <!-- 右手伸向媽媽靠攏 -->
+              <path d="M126 160 C134 157, 136 164, 129 167" stroke="#56392d" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+              <!-- 胖嘟嘟吐司外框（焦糖赤陶烤邊） -->
+              <path d="M78 142 C70 142, 66 136, 66 129 C66 119, 75 112, 87 112 H117 C129 112, 138 119, 138 129 C138 136, 134 142, 126 142 C127 156, 127 172, 126 185 C125.5 190, 122 193, 117 193 H87 C82 193, 78.5 190, 78 185 C77 172, 77 156, 78 142 Z" fill="#c26042" stroke="#56392d" stroke-width="2.6" stroke-linejoin="round"/>
+              <!-- 軟綿綿奶油白麵包心 -->
+              <path d="M83 140 C76 140, 73 135, 73 129.5 C73 122.5, 80 118, 89 118 H115 C124 118, 131 122.5, 131 129.5 C131 135, 128 140, 121 140 C122 153, 122 169, 121 182 C120.5 186, 118 187.5, 114 187.5 H90 C86 187.5, 83.5 186, 83 182 C82 169, 82 153, 83 140 Z" fill="#f4f2ea"/>
+              <!-- 暖心眉眼與腮紅 -->
+              <path d="M90 151 Q93 148 96 151" stroke="#56392d" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <path d="M108 151 Q111 148 114 151" stroke="#56392d" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <path d="M98 157 Q102 161.5 106 157" stroke="#56392d" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <ellipse cx="87" cy="156" rx="4" ry="2.4" fill="#f9d46d"/>
+              <ellipse cx="117" cy="156" rx="4" ry="2.4" fill="#f9d46d"/>
+            </g>
           </g>
 
-          <!-- 右側吐司片（與左側吐司片輕輕相依） -->
-          <g class="splash-slice-front">
-            <path d="M56 92V54C56 54 46 41 62.5 41H82.5C99 41 89 54 89 54V89C89 90.6569 87.6569 92 86 92H56Z" fill="#FAF3E8" stroke="#56392d" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M63 45.8C57.2 45.8 59 51 60.6 53.2" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+          <!-- 角色 2：奶油媽媽吐司（頭頂融化奶油塊＋溫柔微笑＋小手手） -->
+          <g id="toast-mom-wrap" class="family-toast-actor" onclick="bounceSplashToast(this, 148, 112)">
+            <g class="toast-idle-sway-2">
+              <!-- 左右小圓臂 -->
+              <path d="M126 164 C119 162, 118 168, 124 171" stroke="#56392d" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+              <path d="M170 164 C177 162, 178 168, 172 171" stroke="#56392d" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+              <!-- 圓潤吐司身形 -->
+              <path d="M127 148 C120 148, 117 142, 117 136 C117 127, 124 121, 134 121 H162 C172 121, 179 127, 179 136 C179 142, 176 148, 169 148 C170 160, 170 174, 169 186 C168.5 190, 165.5 193, 161 193 H135 C130.5 193, 127.5 190, 127 186 C126 174, 126 160, 127 148 Z" fill="#f4f2ea" stroke="#56392d" stroke-width="2.6" stroke-linejoin="round"/>
+              <!-- 頂部焦糖暖邊 -->
+              <path d="M126 132 C126 127, 131 125, 136 125 H160 C165 125, 170 127, 170 132" stroke="#c26042" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+              <!-- 融化奶油黃小方塊 -->
+              <path d="M138 124 C138 121.5, 141 120, 148 120 C155 120, 158 121.5, 158 124 V133 C158 136, 154 135, 153 138.5 C152 141, 148.5 140.5, 147.5 137 C146.5 134, 138 136, 138 132 Z" fill="#f9d46d" stroke="#56392d" stroke-width="2" stroke-linejoin="round"/>
+              <!-- 奶油高光 -->
+              <path d="M142 124.5 H151" stroke="#f4f2ea" stroke-width="1.8" stroke-linecap="round"/>
+              <!-- 溫柔彎眼與腮紅 -->
+              <path d="M137 158 Q140 155 143 158" stroke="#56392d" stroke-width="2.1" stroke-linecap="round" fill="none"/>
+              <path d="M153 158 Q156 155 159 158" stroke="#56392d" stroke-width="2.1" stroke-linecap="round" fill="none"/>
+              <path d="M145 163 Q148 166.5 151 163" stroke="#56392d" stroke-width="2.1" stroke-linecap="round" fill="none"/>
+              <ellipse cx="134" cy="162" rx="3.5" ry="2.1" fill="#c26042" opacity="0.45"/>
+              <ellipse cx="162" cy="162" rx="3.5" ry="2.1" fill="#c26042" opacity="0.45"/>
+            </g>
+          </g>
+
+          <!-- 角色 3：小方孩子吐司（活力大笑＋小手舉高高） -->
+          <g id="toast-kid-wrap" class="family-toast-actor" onclick="bounceSplashToast(this, 194, 128)">
+            <g class="toast-idle-sway-3">
+              <!-- 舉高高小圓臂 -->
+              <path d="M174 166 C167 161, 168 155, 174 158" stroke="#56392d" stroke-width="2.3" stroke-linecap="round" fill="none"/>
+              <path d="M214 166 C221 161, 220 155, 214 158" stroke="#56392d" stroke-width="2.3" stroke-linecap="round" fill="none"/>
+              <!-- 小巧可愛麵包身 -->
+              <path d="M175 157 C170 157, 167 152, 167 147 C167 140, 173 135, 181 135 H207 C215 135, 221 140, 221 147 C221 152, 218 157, 213 157 C214 167, 214 178, 213 187 C212.5 190.5, 210 193, 206 193 H182 C178 193, 175.5 190.5, 175 187 C174 178, 174 167, 175 157 Z" fill="#f4f2ea" stroke="#56392d" stroke-width="2.5" stroke-linejoin="round"/>
+              <!-- 頂部焦糖烤色弧線 -->
+              <path d="M176 142 C182 139, 206 139, 212 142" stroke="#c26042" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+              <!-- 亮晶晶大眼與開心大笑 -->
+              <circle cx="187" cy="166" r="2.4" fill="#56392d"/>
+              <circle cx="201" cy="166" r="2.4" fill="#56392d"/>
+              <path d="M190 171 C190 176, 198 176, 198 171 Z" fill="#c26042" stroke="#56392d" stroke-width="1.6" stroke-linejoin="round"/>
+              <ellipse cx="181" cy="170" rx="3" ry="1.8" fill="#f9d46d"/>
+              <ellipse cx="207" cy="170" rx="3" ry="1.8" fill="#f9d46d"/>
+            </g>
+          </g>
+
+          <!-- 角色 4：圓滾滾小圓吐司 / 餐包寶寶（奶油黃烤皮＋呆萌小臉） -->
+          <g id="toast-baby-wrap" class="family-toast-actor" onclick="bounceSplashToast(this, 236, 138)">
+            <g class="toast-idle-sway-4">
+              <!-- 小圓手 -->
+              <path d="M217 173 C211 171, 210 177, 216 179" stroke="#56392d" stroke-width="2.3" stroke-linecap="round" fill="none"/>
+              <path d="M255 173 C261 171, 262 177, 256 179" stroke="#56392d" stroke-width="2.3" stroke-linecap="round" fill="none"/>
+              <!-- 胖嘟嘟圓餐包外圈 -->
+              <path d="M215 172 C215 157, 224 149, 236 149 C248 149, 257 157, 257 172 C257 185, 249 193, 236 193 C223 193, 215 185, 215 172 Z" fill="#f9d46d" stroke="#56392d" stroke-width="2.5"/>
+              <!-- 軟綿綿內餡臉蛋 -->
+              <path d="M220 173 C220 161, 227 155, 236 155 C245 155, 252 161, 252 173 C252 183, 246 188, 236 188 C226 188, 220 183, 220 173 Z" fill="#f4f2ea"/>
+              <!-- 頭頂小螺旋摺痕 -->
+              <path d="M232 153 Q236 156 240 153" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+              <!-- 呆萌表情 -->
+              <circle cx="230" cy="171" r="2.1" fill="#56392d"/>
+              <circle cx="242" cy="171" r="2.1" fill="#56392d"/>
+              <circle cx="236" cy="176" r="2.2" fill="#c26042"/>
+              <ellipse cx="225" cy="175" rx="2.6" ry="1.6" fill="#c26042" opacity="0.45"/>
+              <ellipse cx="247" cy="175" rx="2.6" ry="1.6" fill="#c26042" opacity="0.45"/>
+            </g>
           </g>
         </g>
 
-        <!-- 烤麵包機插槽與右側小拉桿 -->
-        <line x1="25" y1="92" x2="103" y2="92" stroke="#56392d" stroke-width="2.2" stroke-linecap="round"/>
-        <line x1="42" y1="98" x2="86" y2="98" stroke="#D2C5B6" stroke-width="1.6" stroke-linecap="round"/>
-        <g class="splash-lever">
-          <line x1="103" y1="86" x2="113" y2="86" stroke="#56392d" stroke-width="1.8" stroke-linecap="round"/>
-          <circle cx="115" cy="86" r="2.6" fill="#C45C33"/>
+        <!-- 第一幕～第二幕：胖嘟嘟繪本風小吐司機（全圓弧曲線，無生硬工業直線） -->
+        <g id="splash-toaster-group" style="cursor: pointer;" onclick="bounceSplashToaster()">
+          <!-- 蓄力時的暖黃光暈 -->
+          <ellipse id="toaster-warm-glow" cx="170" cy="166" rx="126" ry="44" fill="#f9d46d"/>
+          <!-- 吐司機底部柔和投影 -->
+          <ellipse cx="170" cy="204" rx="112" ry="10" fill="#56392d" opacity="0.12"/>
+          <!-- 可愛小圓腳 -->
+          <path d="M84 195 C84 202, 98 202, 98 195" fill="#c26042" stroke="#56392d" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M242 195 C242 202, 256 202, 256 195" fill="#c26042" stroke="#56392d" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- 胖嘟嘟圓弧機身 -->
+          <path d="M58 164 C58 142, 74 132, 102 132 H238 C266 132, 282 142, 282 164 C282 184, 272 196, 248 196 H92 C68 196, 58 184, 58 164 Z" fill="#f4f2ea" stroke="#56392d" stroke-width="2.8" stroke-linejoin="round"/>
+          <!-- 機身暖黃腹部裝飾 -->
+          <path d="M68 168 C68 156, 80 151, 104 151 H236 C260 151, 272 156, 272 168 C272 181, 263 189, 244 189 H96 C77 189, 68 181, 68 168 Z" fill="#f9d46d" opacity="0.32"/>
+          <!-- 機身頂部高光弧線 -->
+          <path d="M86 139 H254" stroke="#c26042" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+          <!-- 吐司機可愛臉蛋 -->
+          <circle cx="154" cy="168" r="2.2" fill="#56392d"/>
+          <circle cx="186" cy="168" r="2.2" fill="#56392d"/>
+          <path d="M164 172 Q170 177.5 176 172" stroke="#56392d" stroke-width="2.3" stroke-linecap="round" fill="none"/>
+          <ellipse cx="145" cy="172" rx="4.5" ry="2.5" fill="#c26042" opacity="0.4"/>
+          <ellipse cx="195" cy="172" rx="4.5" ry="2.5" fill="#c26042" opacity="0.4"/>
+          <!-- 右側圓弧拉桿軌道與圓球把手 -->
+          <path d="M291 148 C293 158, 293 168, 291 178" stroke="#56392d" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+          <g id="toaster-lever-knob">
+            <rect x="281" y="143" width="20" height="12" rx="6" fill="#c26042" stroke="#56392d" stroke-width="2.3"/>
+          </g>
         </g>
+
+        <!-- 點擊吐司時動態生成愛心與星光粒子的容器 -->
+        <g id="splash-tap-effects"></g>
       </svg>
 
-      <div class="splash-brand-title">ToastUP</div>
-      <div class="splash-divider"></div>
+      <!-- 第四幕：Slogan 與設計概念 -->
+      <div class="splash-copy-block">
+        <div class="splash-slogan-pill">Pop up a moment together.</div>
+        <p class="splash-concept-text">
+          為忙碌的日常創造一段停下來的時間<br />在共同參與中，找回一起生活的溫度
+        </p>
+      </div>
 
-      <div class="splash-concept">
-        <div class="splash-concept-main">為忙碌日常，創造一段停下來的時間</div>
-        <div class="splash-concept-sub">在共同參與中，找回一起生活的溫度</div>
+      <!-- 底部互動邀請與手動進入按鈕（不自動跳轉，讓使用者盡情互動後再按按鈕進入） -->
+      <div class="splash-footer-actions">
+        <span class="splash-tap-hint">👆 點點看吐司家人，跟他們打聲招呼</span>
+        <div class="splash-btn-row">
+          <button type="button" class="splash-enter-btn" onclick="dismissSplashScreen()">
+            進入家庭餐桌 →
+          </button>
+          <button type="button" class="splash-replay-btn" onclick="replaySplashAnimation()" title="重新播放開場動畫">
+            ↻ 重播
+          </button>
+        </div>
       </div>
     </div>
-
-    <div class="splash-skip-hint">輕觸畫面進入</div>
   </div>
 
   <!-- 2. 完成任務：夾吐司片過場遮罩 -->
@@ -921,8 +1216,8 @@
       <div class="sub-title">兌換禮物</div>
       <div class="shop-header-pts">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-          <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
         </svg>
         <span id="shop-points">0</span>
       </div>
@@ -1052,9 +1347,6 @@
         狀態檢查中...
       </p>
 
-      <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="replaySplashAnimation()">
-        ✨ 重播品牌暖心開場動畫
-      </button>
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="simulateQRResult('?tid=1&p=2&t=10&pts=10&oid=' + Date.now())">
         🧪 模擬掃描：任務 #01（2人 · 10點）
       </button>
@@ -1096,7 +1388,7 @@
     console.error("Firebase 初始化失敗:", e);
   }
 
-  const TOAST_MINI_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+  const TOAST_MINI_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
 
   // 任務編號 (tid) 對照表：對應 ESP32 端 task.id，確保熱感應紙與網頁顯示完全一致
   const TASKS_BY_ID = {
@@ -1142,33 +1434,75 @@
   let html5QrCode = null;
   let currentPendingTask = null;
   let toastTimer = null;
-  let splashTimer = null;
+  let splashDismissTimer = null;
 
-  function startSplashTimer(duration = 2900) {
-    if (splashTimer) clearTimeout(splashTimer);
-    splashTimer = setTimeout(() => {
-      dismissSplashScreen();
-    }, duration);
-  }
-
+  // ================= 進入畫面互動與手動進入控制 =================
   function dismissSplashScreen() {
-    if (splashTimer) clearTimeout(splashTimer);
     const splash = document.getElementById("splash-screen");
     if (splash) splash.classList.add("hidden");
   }
 
   function replaySplashAnimation() {
-    const oldSplash = document.getElementById("splash-screen");
-    if (!oldSplash) return;
-    const clonedSplash = oldSplash.cloneNode(true);
-    clonedSplash.classList.remove("hidden");
-    oldSplash.parentNode.replaceChild(clonedSplash, oldSplash);
-    startSplashTimer(2900);
+    const splash = document.getElementById("splash-screen");
+    if (!splash) return;
+    const oldStage = document.getElementById("splash-stage");
+    const clonedStage = oldStage.cloneNode(true);
+    oldStage.parentNode.replaceChild(clonedStage, oldStage);
+  }
+
+  function bounceSplashToaster() {
+    const toaster = document.getElementById("splash-toaster-group");
+    if (!toaster) return;
+    toaster.style.animation = "none";
+    toaster.style.opacity = "1";
+    toaster.classList.remove("toast-tap-bounce");
+    void toaster.offsetWidth;
+    toaster.classList.add("toast-tap-bounce");
+    spawnSplashHearts(170, 118);
+  }
+
+  function spawnSplashHearts(cx, topY) {
+    const effectsLayer = document.getElementById("splash-tap-effects");
+    if (!effectsLayer) return;
+
+    const particles = [
+      { dx: -14, dy: -4, scale: 0.85, fill: "#c26042", delay: 0 },
+      { dx: 0,   dy: -10, scale: 1.15, fill: "#f9d46d", delay: 60 },
+      { dx: 15,  dy: -3, scale: 0.8,  fill: "#f9d46d", delay: 120 }
+    ];
+
+    particles.forEach(p => {
+      setTimeout(() => {
+        const x = cx + p.dx;
+        const y = topY + p.dy;
+        const s = p.scale;
+        const heart = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        const d = `M ${x} ${y} C ${x} ${y - 5 * s}, ${x - 7 * s} ${y - 5 * s}, ${x - 7 * s} ${y} C ${x - 7 * s} ${y + 5 * s}, ${x} ${y + 10 * s}, ${x} ${y + 10 * s} C ${x} ${y + 10 * s}, ${x + 7 * s} ${y + 5 * s}, ${x + 7 * s} ${y} C ${x + 7 * s} ${y - 5 * s}, ${x} ${y - 5 * s}, ${x} ${y} Z`;
+        heart.setAttribute("d", d);
+        heart.setAttribute("fill", p.fill);
+        heart.setAttribute("stroke", "#56392d");
+        heart.setAttribute("stroke-width", "1.6");
+        heart.setAttribute("stroke-linejoin", "round");
+        heart.classList.add("tap-heart-particle");
+        effectsLayer.appendChild(heart);
+        setTimeout(() => heart.remove(), 980);
+      }, p.delay);
+    });
+  }
+
+  function bounceSplashToast(groupEl, cx, topY) {
+    const innerSway = groupEl.firstElementChild;
+    if (innerSway) {
+      innerSway.classList.remove("toast-tap-bounce");
+      void innerSway.offsetWidth;
+      innerSway.classList.add("toast-tap-bounce");
+      setTimeout(() => innerSway.classList.remove("toast-tap-bounce"), 660);
+    }
+    spawnSplashHearts(cx, topY);
   }
 
   window.addEventListener("DOMContentLoaded", () => {
-    startSplashTimer(2900);
-
+    // 不自動進入首頁，讓使用者悠閒觀賞並點擊吐司互動後，自行按「進入家庭餐桌」按鈕進入
     const syncDot = document.getElementById("sync-dot");
     const statusText = document.getElementById("firebase-status-text");
     if (isCloudConnected) {
@@ -1417,7 +1751,7 @@
     return `
       <svg class="toast-slice-svg" viewBox="0 0 64 62" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M14 25C8 25 5 20.5 5 15.5C5 9.5 11.5 5 20 5H44C52.5 5 59 9.5 59 15.5C59 20.5 56 25 50 25V50C50 53.3137 47.3137 56 44 56H20C16.6863 56 14 53.3137 14 50V25Z"
-              fill="#FAF3E8" stroke="#8A624A" stroke-width="3.2" stroke-linejoin="round"/>
+              fill="#f4f2ea" stroke="#56392d" stroke-width="3.2" stroke-linejoin="round"/>
         <path d="M12 15.5C12 12.2 15.5 9.8 20.5 9.8" stroke="rgba(255,255,255,0.85)" stroke-width="2.2" stroke-linecap="round"/>
       </svg>
     `;
