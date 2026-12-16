@@ -9,12 +9,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
-      --bg-cream: #f4f2ea;
+      --bg-cream: #F4F1EA;
       --card-white: #FFFFFF;
       --toast-brown: #56392d;
-      --toast-orange: #c26042;
-      --toast-butter: #f9d46d;
-      --alert-red: #C43D2B;
+      --toast-orange: #C45C33;
       --text-muted: #8C7B6E;
       --border-line: #EFECE6;
     }
@@ -22,361 +20,35 @@
     body { background-color: #E5E0D8; display: flex; justify-content: center; min-height: 100vh; }
     .app-container { width: 100%; max-width: 420px; min-height: 100vh; background-color: var(--bg-cream); color: var(--toast-brown); position: relative; overflow-x: hidden; padding: 24px 20px 40px; display: flex; flex-direction: column; }
 
-    /* ================= 暖心進入畫面（療癒繪本風・家庭吐司家族動畫） ================= */
+    /* ================= 開機畫面（保留原版 Logo 與彈跳動畫） ================= */
     #splash-screen {
       position: fixed;
       inset: 0;
       max-width: 420px;
       margin: 0 auto;
-      background-color: #f4f2ea;
+      background-color: var(--bg-cream);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px 20px;
       z-index: 999;
-      overflow: hidden;
-      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s ease;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
     }
-    #splash-screen.hidden {
-      opacity: 0;
-      transform: translateY(-20px);
-      visibility: hidden;
-      pointer-events: none;
-    }
+    #splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 
-    /* 背景柔和暖光與漂浮雲朵光暈 */
-    .splash-warm-aura {
-      position: absolute;
-      width: 320px;
-      height: 320px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(249, 212, 109, 0.62) 0%, rgba(194, 96, 66, 0.12) 50%, rgba(244, 242, 234, 0) 74%);
-      top: 40%;
-      left: 50%;
-      transform: translate(-50%, -50%) scale(0.45);
-      opacity: 0;
-      pointer-events: none;
-      animation: auraBloom 1.8s cubic-bezier(0.22, 1, 0.36, 1) 3.8s forwards;
-    }
-    @keyframes auraBloom {
-      0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.45); }
-      65%  { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
-      100% { opacity: 0.95; transform: translate(-50%, -50%) scale(1); }
-    }
+    .splash-logo { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .splash-toast-svg { animation: toastPop 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .splash-logo span { font-size: 28px; font-weight: 800; color: var(--toast-brown); opacity: 0; animation: textFadeUp 0.45s ease-out 0.25s forwards; }
 
-    .splash-stage {
-      position: relative;
-      width: 100%;
-      max-width: 350px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      z-index: 2;
+    @keyframes toastPop {
+      0% { opacity: 0; transform: translateY(36px) scale(0.9); }
+      55% { opacity: 1; transform: translateY(-10px) scale(1.05) rotate(-3deg); }
+      80% { transform: translateY(2px) scale(0.99) rotate(1deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
     }
-
-    /* 品牌標題（第四幕溫柔浮現） */
-    .splash-brand-header {
-      text-align: center;
-      margin-bottom: 4px;
-      opacity: 0;
-      transform: translateY(14px);
-      animation: brandReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 4.55s forwards;
-    }
-    .splash-brand-title {
-      font-size: 32px;
-      font-weight: 900;
-      letter-spacing: 0.6px;
-      color: #56392d;
-      line-height: 1.1;
-    }
-    .splash-brand-title span {
-      color: #c26042;
-    }
-
-    /* 主舞台 SVG 畫布（放大並留足呼吸空間） */
-    .splash-scene-svg {
-      width: 340px;
-      height: 245px;
-      overflow: visible;
-      user-select: none;
-    }
-
-    /* 背景軟綿綿雲朵漂浮 */
-    .bg-soft-cloud-1 { animation: cloudDrift 6s ease-in-out infinite; }
-    .bg-soft-cloud-2 { animation: cloudDrift 7s ease-in-out 1.2s infinite reverse; }
-    @keyframes cloudDrift {
-      0%, 100% { transform: translateX(0px) translateY(0px); }
-      50%      { transform: translateX(6px) translateY(-3px); }
-    }
-
-    /* 第一幕：柔和捲曲的微風曲線（取代生硬直線），隨節奏放慢並消散 */
-    .breeze-swirl {
-      stroke-dasharray: 90;
-      stroke-dashoffset: 90;
-      opacity: 0;
-    }
-    .breeze-1 { animation: swirlDissolve 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards; }
-    .breeze-2 { animation: swirlDissolve 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards; }
-    @keyframes swirlDissolve {
-      0%   { opacity: 0; stroke-dashoffset: 90; transform: translateX(-14px); }
-      40%  { opacity: 0.65; stroke-dashoffset: 0; }
-      100% { opacity: 0; stroke-dashoffset: -90; transform: translateX(18px); }
-    }
-
-    /* 第一幕～第二幕：胖嘟嘟吐司機登場、壓桿蓄力、彈出後溫柔退場（慢節奏 4.4s） */
-    #splash-toaster-group {
-      transform-origin: 170px 198px;
-      animation: toasterLifecycle 4.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    @keyframes toasterLifecycle {
-      0%    { opacity: 0; transform: translateY(20px) scale(0.9); }
-      14%   { opacity: 1; transform: translateY(0px) scale(1); }
-      28%   { transform: translateY(0px) scale(1); }
-      38%   { transform: translateY(5px) scaleX(1.06) scaleY(0.92); } /* 溫柔壓桿蓄力 */
-      45%   { transform: translateY(-4px) scaleX(0.96) scaleY(1.05); } /* 叮！彈出瞬間 */
-      52%   { transform: translateY(0px) scale(1); }
-      84%   { opacity: 1; transform: translateY(0px) scale(1); }
-      100%  { opacity: 0; transform: translateY(22px) scale(0.92); pointer-events: none; }
-    }
-
-    #toaster-lever-knob {
-      animation: leverPressSlow 4.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    }
-    @keyframes leverPressSlow {
-      0%, 16%  { transform: translateY(0px); }
-      32%, 44% { transform: translateY(18px); }
-      50%, 100%{ transform: translateY(0px); }
-    }
-
-    /* 吐司機蓄力時發出的溫暖奶油光暈 */
-    #toaster-warm-glow {
-      opacity: 0;
-      animation: toasterGlowPulse 4.35s ease-in-out forwards;
-    }
-    @keyframes toasterGlowPulse {
-      0%, 22%  { opacity: 0; }
-      36%, 46% { opacity: 0.85; }
-      65%, 100%{ opacity: 0; }
-    }
-
-    /* 圓弧陶瓷早餐盤（吐司機退場後溫柔浮現，取代生硬直線） */
-    #splash-cozy-plate {
-      opacity: 0;
-      transform-origin: 170px 198px;
-      transform: translateY(12px) scale(0.9);
-      animation: plateAppear 0.95s cubic-bezier(0.22, 1, 0.36, 1) 3.65s forwards;
-    }
-    @keyframes plateAppear {
-      0%   { opacity: 0; transform: translateY(12px) scale(0.9); }
-      100% { opacity: 1; transform: translateY(0px) scale(1); }
-    }
-
-    /* 四塊可愛吐司家庭角色：從容彈出 -> 落地Q彈 -> 靠在一起 -> 溫馨搖擺（總長 5.0s） */
-    .family-toast-actor {
-      cursor: pointer;
-    }
-
-    /* 1. 厚片爸爸吐司（2.0s 彈出） */
-    #toast-dad-wrap {
-      transform-origin: 102px 190px;
-      opacity: 0;
-      animation: popAndHuddleDad 5.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    @keyframes popAndHuddleDad {
-      0%, 38%   { opacity: 0; transform: translate(0px, 36px) scale(0.82); }
-      46%       { opacity: 1; transform: translate(0px, -42px) scaleX(0.92) scaleY(1.1); }
-      54%       { opacity: 1; transform: translate(0px, 3px) scaleX(1.07) scaleY(0.93); }
-      60%       { opacity: 1; transform: translate(0px, -5px) scale(1); }
-      66%       { opacity: 1; transform: translate(0px, 0px) scale(1); }
-      80%       { opacity: 1; transform: translate(0px, 0px) rotate(0deg); }
-      88%       { opacity: 1; transform: translate(9px, -10px) rotate(3.5deg); }
-      95%, 100% { opacity: 1; transform: translate(13px, 0px) rotate(2deg); }
-    }
-
-    /* 2. 奶油媽媽吐司（2.45s 彈出） */
-    #toast-mom-wrap {
-      transform-origin: 148px 190px;
-      opacity: 0;
-      animation: popAndHuddleMom 5.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    @keyframes popAndHuddleMom {
-      0%, 47%   { opacity: 0; transform: translate(0px, 36px) scale(0.82); }
-      55%       { opacity: 1; transform: translate(0px, -46px) rotate(-5deg) scaleX(0.93) scaleY(1.08); }
-      63%       { opacity: 1; transform: translate(0px, 3px) rotate(2deg) scaleX(1.06) scaleY(0.94); }
-      69%       { opacity: 1; transform: translate(0px, 0px) rotate(0deg) scale(1); }
-      80%       { opacity: 1; transform: translate(0px, 0px); }
-      88%       { opacity: 1; transform: translate(3px, -9px) rotate(-2.5deg); }
-      95%, 100% { opacity: 1; transform: translate(4px, 0px) rotate(-1.2deg); }
-    }
-
-    /* 3. 小方孩子吐司（2.9s 彈出，落地多彈跳一下站穩） */
-    #toast-kid-wrap {
-      transform-origin: 194px 190px;
-      opacity: 0;
-      animation: popAndHuddleKid 5.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    @keyframes popAndHuddleKid {
-      0%, 56%   { opacity: 0; transform: translate(0px, 32px) scale(0.8); }
-      64%       { opacity: 1; transform: translate(0px, -50px) rotate(7deg) scale(1.06); }
-      70%       { opacity: 1; transform: translate(0px, 3px) rotate(-8deg) scaleX(1.08) scaleY(0.92); }
-      75%       { opacity: 1; transform: translate(0px, -13px) rotate(4deg) scale(1); }
-      80%       { opacity: 1; transform: translate(0px, 0px) rotate(0deg); }
-      89%       { opacity: 1; transform: translate(-4px, -10px) rotate(-3deg); }
-      96%, 100% { opacity: 1; transform: translate(-5px, 0px) rotate(0.8deg); }
-    }
-
-    /* 4. 圓滾滾小圓包（3.35s 彈出，滾動靠攏） */
-    #toast-baby-wrap {
-      transform-origin: 236px 190px;
-      opacity: 0;
-      animation: popAndHuddleBaby 5.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    @keyframes popAndHuddleBaby {
-      0%, 65%   { opacity: 0; transform: translate(0px, 30px) scale(0.78); }
-      73%       { opacity: 1; transform: translate(4px, -38px) rotate(12deg); }
-      79%       { opacity: 1; transform: translate(6px, 3px) rotate(-6deg) scaleX(1.08) scaleY(0.92); }
-      84%       { opacity: 1; transform: translate(6px, -6px) rotate(3deg); }
-      88%       { opacity: 1; transform: translate(6px, 0px) rotate(0deg); }
-      93%       { opacity: 1; transform: translate(-7px, -8px) rotate(-5deg); }
-      98%, 100% { opacity: 1; transform: translate(-11px, 0px) rotate(-2.5deg); }
-    }
-
-    /* 定格後的溫馨呼吸搖擺（5.0s 後接手內部群組，陪伴使用者互動） */
-    .toast-idle-sway-1 { animation: cozySway 2.8s ease-in-out 5.0s infinite; transform-origin: center bottom; }
-    .toast-idle-sway-2 { animation: cozySway 2.8s ease-in-out 5.25s infinite; transform-origin: center bottom; }
-    .toast-idle-sway-3 { animation: cozySway 2.8s ease-in-out 5.5s infinite; transform-origin: center bottom; }
-    .toast-idle-sway-4 { animation: cozySway 2.8s ease-in-out 5.75s infinite; transform-origin: center bottom; }
-
-    @keyframes cozySway {
-      0%, 100% { transform: translateY(0) rotate(0deg); }
-      50%      { transform: translateY(-3.5px) rotate(2deg); }
-    }
-
-    /* 點擊吐司彩蛋：超Q彈跳躍與搖晃 */
-    .toast-tap-bounce {
-      animation: tapToastJump 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-      transform-origin: center bottom;
-    }
-    @keyframes tapToastJump {
-      0%   { transform: translateY(0) scale(1); }
-      22%  { transform: translateY(4px) scaleX(1.14) scaleY(0.86); }
-      52%  { transform: translateY(-24px) scaleX(0.91) scaleY(1.12) rotate(-5deg); }
-      78%  { transform: translateY(2px) scaleX(1.05) scaleY(0.95) rotate(3deg); }
-      100% { transform: translateY(0) scale(1) rotate(0deg); }
-    }
-
-    /* 第三幕：靠在一起時冒出的愛心熱氣（4.1s 開始飄起） */
-    .warm-steam-heart {
-      opacity: 0;
-      transform-origin: center;
-    }
-    .steam-1 { animation: floatSteamHeart 2.6s ease-out 4.1s infinite; }
-    .steam-2 { animation: floatSteamHeart 2.6s ease-out 4.5s infinite; }
-    .steam-3 { animation: floatSteamHeart 2.6s ease-out 4.9s infinite; }
-    @keyframes floatSteamHeart {
-      0%   { opacity: 0; transform: translateY(8px) scale(0.5); }
-      30%  { opacity: 0.95; transform: translateY(-6px) scale(1); }
-      100% { opacity: 0; transform: translateY(-28px) scale(0.85); }
-    }
-
-    /* 互動點擊冒出的奶油愛心與星光粒子 */
-    .tap-heart-particle {
-      animation: popTapHeart 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      pointer-events: none;
-    }
-    @keyframes popTapHeart {
-      0%   { opacity: 0; transform: translateY(0) scale(0.35); }
-      28%  { opacity: 1; transform: translateY(-16px) scale(1.18); }
-      100% { opacity: 0; transform: translateY(-44px) scale(0.88); }
-    }
-
-    /* 第四幕：Slogan 與設計理念文字（4.75s 溫柔登場） */
-    .splash-copy-block {
-      text-align: center;
-      margin-top: 6px;
-      opacity: 0;
-      transform: translateY(14px);
-      animation: brandReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 4.75s forwards;
-    }
-    .splash-slogan-pill {
-      display: inline-block;
-      background: #f9d46d;
-      color: #56392d;
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 0.3px;
-      padding: 7px 18px;
-      border-radius: 99px;
-      box-shadow: 0 4px 14px rgba(249, 212, 109, 0.5);
-      margin-bottom: 10px;
-    }
-    .splash-concept-text {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #8C7B6E;
-      line-height: 1.6;
-      max-width: 280px;
-      margin: 0 auto;
-    }
-    @keyframes brandReveal {
-      from { opacity: 0; transform: translateY(14px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    /* 底部互動提示與進入按鈕（5.05s 登場，需手動點擊才進入首頁） */
-    .splash-footer-actions {
-      margin-top: 22px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      opacity: 0;
-      animation: brandReveal 0.75s ease-out 5.05s forwards;
-    }
-    .splash-tap-hint {
-      font-size: 12px;
-      font-weight: 700;
-      color: #c26042;
-      background: rgba(249, 212, 109, 0.28);
-      padding: 4px 12px;
-      border-radius: 99px;
-    }
-    .splash-btn-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .splash-enter-btn {
-      background: #c26042;
-      color: #FFFFFF;
-      border: none;
-      padding: 12px 26px;
-      border-radius: 99px;
-      font-size: 14px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(194, 96, 66, 0.3);
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .splash-enter-btn:active {
-      transform: scale(0.95);
-    }
-    .splash-replay-btn {
-      background: #FFFFFF;
-      color: #56392d;
-      border: 1.5px solid #D8CFC4;
-      padding: 11px 14px;
-      border-radius: 99px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .splash-replay-btn:active {
-      transform: scale(0.95);
-      background: #FAF8F5;
+    @keyframes textFadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* ================= 完成任務：夾吐司片過場動畫 ================= */
@@ -385,7 +57,7 @@
       inset: 0;
       max-width: 420px;
       margin: 0 auto;
-      background: rgba(244, 242, 234, 0.92);
+      background: rgba(244, 241, 234, 0.92);
       backdrop-filter: blur(4px);
       display: flex;
       flex-direction: column;
@@ -445,7 +117,7 @@
     .mode-switch {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      background: #f4f2ea;
+      background: #F4F1EA;
       padding: 4px;
       border-radius: 14px;
       margin-bottom: 16px;
@@ -479,23 +151,10 @@
       color: var(--toast-brown);
       background: #FAF8F5;
       outline: none;
-      transition: border-color 0.2s, background 0.2s, color 0.2s;
     }
     .text-input.uppercase { text-transform: uppercase; letter-spacing: 1px; }
     .text-input:focus { border-color: var(--toast-orange); background: #FFF; }
     .text-input[readonly] { background: #FDF6F3; border-color: #E8C9BC; color: var(--toast-orange); }
-    .text-input.input-error {
-      border-color: var(--alert-red) !important;
-      background: #FFF5F4 !important;
-      color: var(--alert-red) !important;
-    }
-    @keyframes shakeInput {
-      0%, 100% { transform: translateX(0); }
-      20%, 60% { transform: translateX(-6px); }
-      40%, 80% { transform: translateX(6px); }
-    }
-    .shake { animation: shakeInput 0.35s ease; }
-
     .mini-action-btn {
       padding: 11px 12px;
       border-radius: 14px;
@@ -537,11 +196,89 @@
       margin-bottom: 14px;
       text-align: center;
     }
+    .current-account-name-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      max-width: 100%;
+    }
     .current-account-name {
       font-size: 18px;
       font-weight: 800;
       color: var(--toast-brown);
-      margin-bottom: 6px;
+      margin-bottom: 0;
+    }
+    .edit-name-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      transition: color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+    .edit-name-btn:hover {
+      color: var(--toast-brown);
+      background: #EFECE6;
+    }
+    .edit-name-btn:active {
+      transform: scale(0.92);
+      color: var(--toast-orange);
+    }
+    .rename-editor {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .rename-editor.show {
+      display: flex;
+    }
+    .rename-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rename-input-row .text-input {
+      padding: 8px 12px;
+      font-size: 14px;
+      text-align: left;
+    }
+    .rename-save-btn {
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: none;
+      background: var(--toast-orange);
+      color: #FFF;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .rename-save-btn:active {
+      transform: scale(0.95);
+    }
+    .rename-cancel-btn {
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1.5px solid #D8CFC4;
+      background: #FFF;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .rename-cancel-btn:active {
+      background: #EFECE6;
     }
     .current-account-meta {
       font-size: 12px;
@@ -623,7 +360,7 @@
     .points-card {
       background: var(--card-white);
       border-radius: 22px;
-      padding: 22px 22px 18px;
+      padding: 22px 22px 20px;
       text-align: center;
       box-shadow: 0 6px 20px rgba(86, 57, 45, 0.05);
       margin-bottom: 14px;
@@ -640,9 +377,8 @@
     }
     .points-number.pop { transform: scale(1.18); }
     .points-unit { font-size: 14px; font-weight: 700; color: var(--text-muted); }
-    .progress-bar-bg { width: 100%; height: 7px; background-color: #EFECE6; border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+    .progress-bar-bg { width: 100%; height: 7px; background-color: #EFECE6; border-radius: 99px; overflow: hidden; }
     .progress-bar-fill { height: 100%; background-color: var(--toast-orange); border-radius: 99px; transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
-    .points-hint { font-size: 12px; color: var(--text-muted); }
 
     /* ================= 家庭成員點數排行榜（統一奶油白吐司造型） ================= */
     .family-board {
@@ -662,7 +398,7 @@
       margin-bottom: 12px;
     }
     .family-code-tag {
-      background: #f4f2ea;
+      background: #F4F1EA;
       padding: 3px 9px;
       border-radius: 99px;
       color: var(--toast-brown);
@@ -717,7 +453,7 @@
       justify-content: center;
       box-shadow: 0 2px 4px rgba(0,0,0,0.08);
     }
-    .toast-rank-badge.rank-1 { background: #f9d46d; color: #56392d; }
+    .toast-rank-badge.rank-1 { background: #E9A83B; color: #FFF; }
     .toast-rank-badge.rank-2 { background: #B8AFA6; color: #FFF; }
     .toast-rank-badge.rank-3 { background: #C98A63; color: #FFF; }
     .toast-slice-pts {
@@ -790,9 +526,9 @@
     .person-item.selected .person-name { color: var(--toast-orange); font-weight: 800; }
 
     @keyframes pulse-btn {
-      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(194, 96, 66, 0.4); }
-      70% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(194, 96, 66, 0); }
-      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(194, 96, 66, 0); }
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(196, 92, 51, 0.4); }
+      70% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(196, 92, 51, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(196, 92, 51, 0); }
     }
     .claim-footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--border-line); }
     .claim-btn { display: flex; align-items: center; gap: 8px; background: var(--toast-orange); color: #FFF; border: none; padding: 11px 18px; border-radius: 99px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
@@ -803,6 +539,7 @@
 
     .history-list { display: flex; flex-direction: column; overflow-y: auto; max-height: 360px; }
     .history-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-bottom: 1px dashed #E2DCD3; animation: fadeInUp 0.3s ease-out backwards; }
+    .history-category { font-size: 11px; font-weight: 700; color: var(--toast-orange); margin-bottom: 2px; }
     .history-title { font-size: 15px; font-weight: 700; margin-bottom: 5px; }
     .history-meta { display: flex; gap: 10px; font-size: 11px; color: var(--text-muted); }
     .history-pts { font-size: 15px; font-weight: 800; color: var(--toast-orange); }
@@ -820,26 +557,7 @@
       font-weight: 800;
       padding: 5px 14px;
       border-radius: 99px;
-      margin: 0 auto 14px;
-    }
-    .transfer-balance-pill.empty {
-      background: #FFF0EE;
-      color: var(--alert-red);
-      border: 1px solid #F5C6C0;
-    }
-    .transfer-warning-box {
-      background: #FFF2F0;
-      border: 1.5px solid #F3B7AF;
-      color: var(--alert-red);
-      border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      margin-top: 8px;
-      line-height: 1.4;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      margin: 0 auto 16px;
     }
     .transfer-section-divider {
       margin-top: 18px;
@@ -872,209 +590,21 @@
     .gift-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
     .gift-cost { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 800; color: var(--toast-orange); }
 
-    /* 頂部懸浮提示通知（避免手機虛擬鍵盤遮擋，支援一般與錯誤警示樣式） */
-    .toast-msg {
-      position: fixed;
-      top: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-24px);
-      background: var(--toast-brown);
-      color: #FFF;
-      padding: 11px 18px;
-      border-radius: 16px;
-      font-size: 13px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 1200;
-      max-width: min(380px, 90vw);
-      text-align: center;
-      line-height: 1.4;
-      box-shadow: 0 8px 22px rgba(86, 57, 45, 0.24);
-    }
-    .toast-msg.error {
-      background: var(--alert-red);
-      box-shadow: 0 8px 22px rgba(196, 61, 43, 0.34);
-    }
+    .toast-msg { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--toast-brown); color: #FFF; padding: 10px 20px; border-radius: 99px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.3s ease; z-index: 1000; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
     .toast-msg.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
 
 <div class="app-container">
-  <!-- 1. 暖心進入畫面（療癒繪本風・家庭吐司家族動畫：Pop up a moment together.） -->
+  <!-- 1. 開機畫面（保留原版 Logo） -->
   <div id="splash-screen">
-    <div class="splash-warm-aura"></div>
-
-    <div class="splash-stage" id="splash-stage">
-      <div class="splash-brand-header">
-        <div class="splash-brand-title">Toast<span>UP</span></div>
-      </div>
-
-      <svg class="splash-scene-svg" id="splash-scene-svg" viewBox="0 0 340 245" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- 背景軟綿綿雲朵與晨光小點綴（全圓弧有機曲線） -->
-        <path class="bg-soft-cloud-1" d="M36 68 C36 61, 44 57, 50 61 C54 54, 66 54, 70 61 C76 58, 84 62, 84 68 C84 74, 78 77, 71 77 H47 C40 77, 36 74, 36 68 Z" fill="#f9d46d" opacity="0.38"/>
-        <path class="bg-soft-cloud-2" d="M254 54 C254 48, 261 45, 266 48 C270 42, 280 42, 284 48 C289 45, 296 49, 296 54 C296 59, 291 62, 285 62 H263 C257 62, 254 59, 254 54 Z" fill="#c26042" opacity="0.16"/>
-
-        <!-- 第一幕：柔和捲曲的微風曲線（象徵忙碌日常慢慢停下來） -->
-        <path class="breeze-swirl breeze-1" d="M32 96 C52 86, 68 106, 86 94 C94 89, 92 81, 85 83 C79 85, 81 94, 92 94" stroke="#56392d" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-        <path class="breeze-swirl breeze-2" d="M242 86 C262 76, 278 96, 298 84 C306 79, 304 71, 297 73 C291 75, 293 84, 304 84" stroke="#c26042" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-
-        <!-- 第三幕：家人靠在一起時冒出的愛心熱氣 -->
-        <g id="splash-steam-hearts">
-          <path class="warm-steam-heart steam-1" d="M132 82 C132 77, 125 77, 125 82 C125 87, 132 92, 132 92 C132 92, 139 87, 139 82 C139 77, 132 77, 132 82 Z" fill="#f9d46d" stroke="#56392d" stroke-width="1.8" stroke-linejoin="round"/>
-          <path class="warm-steam-heart steam-2" d="M170 68 C170 62, 162 62, 162 68 C162 74, 170 80, 170 80 C170 80, 178 74, 178 68 C178 62, 170 62, 170 68 Z" fill="#c26042" stroke="#56392d" stroke-width="1.8" stroke-linejoin="round"/>
-          <path class="warm-steam-heart steam-3" d="M208 84 C208 79, 202 79, 202 84 C202 88, 208 93, 208 93 C208 93, 214 88, 214 84 C214 79, 208 79, 208 84 Z" fill="#f9d46d" stroke="#56392d" stroke-width="1.8" stroke-linejoin="round"/>
-        </g>
-
-        <!-- 圓弧陶瓷早餐盤（吐司機退場後浮現，承接吐司一家人） -->
-        <g id="splash-cozy-plate">
-          <!-- 盤底柔和投影 -->
-          <ellipse cx="170" cy="204" rx="116" ry="11" fill="#56392d" opacity="0.1"/>
-          <!-- 圓弧早餐盤身 -->
-          <path d="M52 192 C52 186, 104 183, 170 183 C236 183, 288 186, 288 192 C288 201, 236 207, 170 207 C104 207, 52 201, 52 192 Z" fill="#f9d46d" stroke="#56392d" stroke-width="2.4" stroke-linejoin="round"/>
-          <path d="M68 191 C68 188, 114 186, 170 186 C226 186, 272 188, 272 191 C272 195, 226 198, 170 198 C114 198, 68 195, 68 191 Z" fill="#f4f2ea"/>
-        </g>
-
-        <!-- 四塊超可愛吐司家庭成員（可隨時點擊彈跳互動！） -->
-        <g id="family-toast-cast">
-          <!-- 角色 1：厚片爸爸吐司（焦糖烤邊＋暖心微笑＋小手手） -->
-          <g id="toast-dad-wrap" class="family-toast-actor" onclick="bounceSplashToast(this, 102, 104)">
-            <g class="toast-idle-sway-1">
-              <!-- 左手小圓臂 -->
-              <path d="M76 160 C68 158, 66 165, 73 168" stroke="#56392d" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-              <!-- 右手伸向媽媽靠攏 -->
-              <path d="M126 160 C134 157, 136 164, 129 167" stroke="#56392d" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-              <!-- 胖嘟嘟吐司外框（焦糖赤陶烤邊） -->
-              <path d="M78 142 C70 142, 66 136, 66 129 C66 119, 75 112, 87 112 H117 C129 112, 138 119, 138 129 C138 136, 134 142, 126 142 C127 156, 127 172, 126 185 C125.5 190, 122 193, 117 193 H87 C82 193, 78.5 190, 78 185 C77 172, 77 156, 78 142 Z" fill="#c26042" stroke="#56392d" stroke-width="2.6" stroke-linejoin="round"/>
-              <!-- 軟綿綿奶油白麵包心 -->
-              <path d="M83 140 C76 140, 73 135, 73 129.5 C73 122.5, 80 118, 89 118 H115 C124 118, 131 122.5, 131 129.5 C131 135, 128 140, 121 140 C122 153, 122 169, 121 182 C120.5 186, 118 187.5, 114 187.5 H90 C86 187.5, 83.5 186, 83 182 C82 169, 82 153, 83 140 Z" fill="#f4f2ea"/>
-              <!-- 暖心眉眼與腮紅 -->
-              <path d="M90 151 Q93 148 96 151" stroke="#56392d" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-              <path d="M108 151 Q111 148 114 151" stroke="#56392d" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-              <path d="M98 157 Q102 161.5 106 157" stroke="#56392d" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-              <ellipse cx="87" cy="156" rx="4" ry="2.4" fill="#f9d46d"/>
-              <ellipse cx="117" cy="156" rx="4" ry="2.4" fill="#f9d46d"/>
-            </g>
-          </g>
-
-          <!-- 角色 2：奶油媽媽吐司（頭頂融化奶油塊＋溫柔微笑＋小手手） -->
-          <g id="toast-mom-wrap" class="family-toast-actor" onclick="bounceSplashToast(this, 148, 112)">
-            <g class="toast-idle-sway-2">
-              <!-- 左右小圓臂 -->
-              <path d="M126 164 C119 162, 118 168, 124 171" stroke="#56392d" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-              <path d="M170 164 C177 162, 178 168, 172 171" stroke="#56392d" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-              <!-- 圓潤吐司身形 -->
-              <path d="M127 148 C120 148, 117 142, 117 136 C117 127, 124 121, 134 121 H162 C172 121, 179 127, 179 136 C179 142, 176 148, 169 148 C170 160, 170 174, 169 186 C168.5 190, 165.5 193, 161 193 H135 C130.5 193, 127.5 190, 127 186 C126 174, 126 160, 127 148 Z" fill="#f4f2ea" stroke="#56392d" stroke-width="2.6" stroke-linejoin="round"/>
-              <!-- 頂部焦糖暖邊 -->
-              <path d="M126 132 C126 127, 131 125, 136 125 H160 C165 125, 170 127, 170 132" stroke="#c26042" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-              <!-- 融化奶油黃小方塊 -->
-              <path d="M138 124 C138 121.5, 141 120, 148 120 C155 120, 158 121.5, 158 124 V133 C158 136, 154 135, 153 138.5 C152 141, 148.5 140.5, 147.5 137 C146.5 134, 138 136, 138 132 Z" fill="#f9d46d" stroke="#56392d" stroke-width="2" stroke-linejoin="round"/>
-              <!-- 奶油高光 -->
-              <path d="M142 124.5 H151" stroke="#f4f2ea" stroke-width="1.8" stroke-linecap="round"/>
-              <!-- 溫柔彎眼與腮紅 -->
-              <path d="M137 158 Q140 155 143 158" stroke="#56392d" stroke-width="2.1" stroke-linecap="round" fill="none"/>
-              <path d="M153 158 Q156 155 159 158" stroke="#56392d" stroke-width="2.1" stroke-linecap="round" fill="none"/>
-              <path d="M145 163 Q148 166.5 151 163" stroke="#56392d" stroke-width="2.1" stroke-linecap="round" fill="none"/>
-              <ellipse cx="134" cy="162" rx="3.5" ry="2.1" fill="#c26042" opacity="0.45"/>
-              <ellipse cx="162" cy="162" rx="3.5" ry="2.1" fill="#c26042" opacity="0.45"/>
-            </g>
-          </g>
-
-          <!-- 角色 3：小方孩子吐司（活力大笑＋小手舉高高） -->
-          <g id="toast-kid-wrap" class="family-toast-actor" onclick="bounceSplashToast(this, 194, 128)">
-            <g class="toast-idle-sway-3">
-              <!-- 舉高高小圓臂 -->
-              <path d="M174 166 C167 161, 168 155, 174 158" stroke="#56392d" stroke-width="2.3" stroke-linecap="round" fill="none"/>
-              <path d="M214 166 C221 161, 220 155, 214 158" stroke="#56392d" stroke-width="2.3" stroke-linecap="round" fill="none"/>
-              <!-- 小巧可愛麵包身 -->
-              <path d="M175 157 C170 157, 167 152, 167 147 C167 140, 173 135, 181 135 H207 C215 135, 221 140, 221 147 C221 152, 218 157, 213 157 C214 167, 214 178, 213 187 C212.5 190.5, 210 193, 206 193 H182 C178 193, 175.5 190.5, 175 187 C174 178, 174 167, 175 157 Z" fill="#f4f2ea" stroke="#56392d" stroke-width="2.5" stroke-linejoin="round"/>
-              <!-- 頂部焦糖烤色弧線 -->
-              <path d="M176 142 C182 139, 206 139, 212 142" stroke="#c26042" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-              <!-- 亮晶晶大眼與開心大笑 -->
-              <circle cx="187" cy="166" r="2.4" fill="#56392d"/>
-              <circle cx="201" cy="166" r="2.4" fill="#56392d"/>
-              <path d="M190 171 C190 176, 198 176, 198 171 Z" fill="#c26042" stroke="#56392d" stroke-width="1.6" stroke-linejoin="round"/>
-              <ellipse cx="181" cy="170" rx="3" ry="1.8" fill="#f9d46d"/>
-              <ellipse cx="207" cy="170" rx="3" ry="1.8" fill="#f9d46d"/>
-            </g>
-          </g>
-
-          <!-- 角色 4：圓滾滾小圓吐司 / 餐包寶寶（奶油黃烤皮＋呆萌小臉） -->
-          <g id="toast-baby-wrap" class="family-toast-actor" onclick="bounceSplashToast(this, 236, 138)">
-            <g class="toast-idle-sway-4">
-              <!-- 小圓手 -->
-              <path d="M217 173 C211 171, 210 177, 216 179" stroke="#56392d" stroke-width="2.3" stroke-linecap="round" fill="none"/>
-              <path d="M255 173 C261 171, 262 177, 256 179" stroke="#56392d" stroke-width="2.3" stroke-linecap="round" fill="none"/>
-              <!-- 胖嘟嘟圓餐包外圈 -->
-              <path d="M215 172 C215 157, 224 149, 236 149 C248 149, 257 157, 257 172 C257 185, 249 193, 236 193 C223 193, 215 185, 215 172 Z" fill="#f9d46d" stroke="#56392d" stroke-width="2.5"/>
-              <!-- 軟綿綿內餡臉蛋 -->
-              <path d="M220 173 C220 161, 227 155, 236 155 C245 155, 252 161, 252 173 C252 183, 246 188, 236 188 C226 188, 220 183, 220 173 Z" fill="#f4f2ea"/>
-              <!-- 頭頂小螺旋摺痕 -->
-              <path d="M232 153 Q236 156 240 153" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" fill="none"/>
-              <!-- 呆萌表情 -->
-              <circle cx="230" cy="171" r="2.1" fill="#56392d"/>
-              <circle cx="242" cy="171" r="2.1" fill="#56392d"/>
-              <circle cx="236" cy="176" r="2.2" fill="#c26042"/>
-              <ellipse cx="225" cy="175" rx="2.6" ry="1.6" fill="#c26042" opacity="0.45"/>
-              <ellipse cx="247" cy="175" rx="2.6" ry="1.6" fill="#c26042" opacity="0.45"/>
-            </g>
-          </g>
-        </g>
-
-        <!-- 第一幕～第二幕：胖嘟嘟繪本風小吐司機（全圓弧曲線，無生硬工業直線） -->
-        <g id="splash-toaster-group" style="cursor: pointer;" onclick="bounceSplashToaster()">
-          <!-- 蓄力時的暖黃光暈 -->
-          <ellipse id="toaster-warm-glow" cx="170" cy="166" rx="126" ry="44" fill="#f9d46d"/>
-          <!-- 吐司機底部柔和投影 -->
-          <ellipse cx="170" cy="204" rx="112" ry="10" fill="#56392d" opacity="0.12"/>
-          <!-- 可愛小圓腳 -->
-          <path d="M84 195 C84 202, 98 202, 98 195" fill="#c26042" stroke="#56392d" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M242 195 C242 202, 256 202, 256 195" fill="#c26042" stroke="#56392d" stroke-width="2.5" stroke-linecap="round"/>
-          <!-- 胖嘟嘟圓弧機身 -->
-          <path d="M58 164 C58 142, 74 132, 102 132 H238 C266 132, 282 142, 282 164 C282 184, 272 196, 248 196 H92 C68 196, 58 184, 58 164 Z" fill="#f4f2ea" stroke="#56392d" stroke-width="2.8" stroke-linejoin="round"/>
-          <!-- 機身暖黃腹部裝飾 -->
-          <path d="M68 168 C68 156, 80 151, 104 151 H236 C260 151, 272 156, 272 168 C272 181, 263 189, 244 189 H96 C77 189, 68 181, 68 168 Z" fill="#f9d46d" opacity="0.32"/>
-          <!-- 機身頂部高光弧線 -->
-          <path d="M86 139 H254" stroke="#c26042" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
-          <!-- 吐司機可愛臉蛋 -->
-          <circle cx="154" cy="168" r="2.2" fill="#56392d"/>
-          <circle cx="186" cy="168" r="2.2" fill="#56392d"/>
-          <path d="M164 172 Q170 177.5 176 172" stroke="#56392d" stroke-width="2.3" stroke-linecap="round" fill="none"/>
-          <ellipse cx="145" cy="172" rx="4.5" ry="2.5" fill="#c26042" opacity="0.4"/>
-          <ellipse cx="195" cy="172" rx="4.5" ry="2.5" fill="#c26042" opacity="0.4"/>
-          <!-- 右側圓弧拉桿軌道與圓球把手 -->
-          <path d="M291 148 C293 158, 293 168, 291 178" stroke="#56392d" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-          <g id="toaster-lever-knob">
-            <rect x="281" y="143" width="20" height="12" rx="6" fill="#c26042" stroke="#56392d" stroke-width="2.3"/>
-          </g>
-        </g>
-
-        <!-- 點擊吐司時動態生成愛心與星光粒子的容器 -->
-        <g id="splash-tap-effects"></g>
+    <div class="splash-logo">
+      <svg class="splash-toast-svg" width="68" height="68" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" color="#56392d">
+        <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#56392d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path>
+        <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#56392d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path>
       </svg>
-
-      <!-- 第四幕：Slogan 與設計概念 -->
-      <div class="splash-copy-block">
-        <div class="splash-slogan-pill">Pop up a moment together.</div>
-        <p class="splash-concept-text">
-          為忙碌的日常創造一段停下來的時間<br />在共同參與中，找回一起生活的溫度
-        </p>
-      </div>
-
-      <!-- 底部互動邀請與手動進入按鈕（不自動跳轉，讓使用者盡情互動後再按按鈕進入） -->
-      <div class="splash-footer-actions">
-        <span class="splash-tap-hint">👆 點點看吐司家人，跟他們打聲招呼</span>
-        <div class="splash-btn-row">
-          <button type="button" class="splash-enter-btn" onclick="dismissSplashScreen()">
-            進入家庭餐桌 →
-          </button>
-          <button type="button" class="splash-replay-btn" onclick="replaySplashAnimation()" title="重新播放開場動畫">
-            ↻ 重播
-          </button>
-        </div>
-      </div>
+      <span>ToastUP</span>
     </div>
   </div>
 
@@ -1159,7 +689,6 @@
       <div class="progress-bar-bg">
         <div class="progress-bar-fill" id="home-progress" style="width: 0%;"></div>
       </div>
-      <div class="points-hint" id="home-hint">再集 150 點，兌換下一份獎勵！</div>
     </div>
 
     <!-- 家庭成員點數排行榜（統一奶油白吐司造型 Icon） -->
@@ -1216,8 +745,8 @@
       <div class="sub-title">兌換禮物</div>
       <div class="shop-header-pts">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-          <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
         </svg>
         <span id="shop-points">0</span>
       </div>
@@ -1243,8 +772,8 @@
         <div id="qr-reader"></div>
         <div class="scanned-info" id="scanned-info" style="display:none;">
           <div class="scanned-task-icon" id="scan-task-icon">🍞</div>
-          <div class="scanned-task-badge" id="scan-badge">✅ 已讀取任務卡片</div>
-          <div class="scanned-task-name" id="scan-task-title">整理客廳與茶几</div>
+          <div class="scanned-task-badge" id="scan-badge">標題：空間整理</div>
+          <div class="scanned-task-name" id="scan-task-title">任務內容：整理客廳與茶几</div>
           <div class="scanned-task-meta" id="scan-task-meta">10 分鐘 · 2 人任務</div>
         </div>
       </div>
@@ -1266,25 +795,20 @@
   <section id="view-transfer" class="view">
     <div class="sub-card">
       <button class="close-btn" onclick="switchView('view-home')">✕</button>
-      <div class="sub-title">贈與點數</div>
-      <div class="sub-subtitle">把辛苦累積的吐司點數分享給家人</div>
+      <div class="sub-title" style="margin-bottom: 12px;">贈與點數</div>
 
-      <div class="transfer-balance-pill" id="transfer-balance-pill">
+      <div class="transfer-balance-pill">
         <span>目前擁有點數：</span>
         <span id="transfer-my-points">0</span>
         <span>pts</span>
       </div>
 
-      <div class="input-group">
-        <label class="input-label">受贈對象（點選家人或輸入名字）</label>
-        <input type="text" id="transfer-target-input" class="text-input" placeholder="請選擇或輸入家人名字..." maxlength="10" oninput="syncTransferChipHighlight()" />
-        <div class="quick-chips" id="transfer-member-chips"></div>
-      </div>
+      <div class="participants-label">選擇要贈與的家庭成員</div>
+      <div class="participants-row" id="transfer-participants-row" style="margin-bottom: 16px;"></div>
 
       <div class="input-group" style="margin-bottom: 14px;">
         <label class="input-label">贈與點數</label>
-        <input type="number" id="transfer-amount-input" class="text-input" placeholder="請輸入要贈與的點數（正整數）" min="1" step="1" inputmode="numeric" oninput="validateTransferAmountLive()" />
-        <div id="transfer-warning-box" class="transfer-warning-box" style="display:none;"></div>
+        <input type="number" id="transfer-amount-input" class="text-input" placeholder="請輸入要贈與的點數" min="1" step="1" inputmode="numeric" />
         <div class="quick-chips">
           <span class="quick-chip" onclick="setTransferAmount(10)">+10 點</span>
           <span class="quick-chip" onclick="setTransferAmount(20)">+20 點</span>
@@ -1293,7 +817,7 @@
         </div>
       </div>
 
-      <button class="claim-btn" id="btn-submit-transfer" style="width: 100%; justify-content: center;" onclick="submitGiftPoints()">
+      <button class="claim-btn" style="width: 100%; justify-content: center;" onclick="submitGiftPoints()">
         <span>🤝</span>
         <span>確認贈與點數</span>
       </button>
@@ -1320,7 +844,7 @@
     </div>
     <div class="sub-card">
       <button class="close-btn" onclick="switchView('view-home')">✕</button>
-      <div class="sub-title" style="margin-bottom: 14px;">家庭共同紀錄</div>
+      <div class="sub-title" style="margin-bottom: 14px;">所有紀錄</div>
       <div class="history-list" id="history-list"></div>
     </div>
   </section>
@@ -1332,7 +856,21 @@
       <div class="sub-title" style="margin-bottom: 14px;">帳號與設定</div>
 
       <div class="current-account-card">
-        <div class="current-account-name" id="settings-current-user">未登入</div>
+        <div class="current-account-name-row" id="settings-name-display">
+          <span class="current-account-name" id="settings-current-user">未登入</span>
+          <button type="button" class="edit-name-btn" onclick="openInlineRename()" title="修改名字" aria-label="修改名字">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="rename-editor" id="settings-name-editor">
+          <div class="rename-input-row">
+            <input type="text" id="input-rename-user" class="text-input" placeholder="輸入新名字" maxlength="10" onkeydown="handleRenameKeydown(event)" />
+            <button type="button" class="rename-save-btn" onclick="saveRenamedUser()">儲存</button>
+            <button type="button" class="rename-cancel-btn" onclick="closeInlineRename()">取消</button>
+          </div>
+        </div>
         <div class="current-account-meta">
           <span>家庭代碼：<b style="color:var(--toast-brown);" id="settings-family-code">TOAST-0000</b></span>
           <span class="family-code-tag" onclick="copyCurrentFamilyCode()">複製</span>
@@ -1343,18 +881,14 @@
         登出目前帳號
       </button>
 
-      <p id="firebase-status-text" style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px;">
-        狀態檢查中...
-      </p>
-
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="simulateQRResult('?tid=1&p=2&t=10&pts=10&oid=' + Date.now())">
-        🧪 模擬掃描：任務 #01（2人 · 10點）
+        🧪 模擬掃描：空間整理（2人 · 10點）
       </button>
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="simulateQRResult('?tid=2&p=3&t=20&pts=24&oid=' + Date.now())">
-        🧪 模擬掃描：任務 #02（3人 · 24點）
+        🧪 模擬掃描：料理與生活（3人 · 24點）
       </button>
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 14px;" onclick="simulateQRResult('?tid=5&p=4&t=30&pts=45&oid=' + Date.now())">
-        🧪 模擬掃描：任務 #05（4人 · 45點）
+        🧪 模擬掃描：創意與探索（4人 · 45點）
       </button>
 
       <button class="menu-btn" style="min-height: 44px; width: 100%; border: 1.5px solid #D8CFC4; margin-top: auto;" onclick="resetAllData()">
@@ -1388,19 +922,15 @@
     console.error("Firebase 初始化失敗:", e);
   }
 
-  const TOAST_MINI_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+  const TOAST_MINI_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
 
   // 任務編號 (tid) 對照表：對應 ESP32 端 task.id，確保熱感應紙與網頁顯示完全一致
   const TASKS_BY_ID = {
-    1: { title: "整理客廳與茶几", category: "任務 A", icon: "🧹" },
-    2: { title: "一起準備豐盛早餐", category: "任務 B", icon: "🍳" },
-    3: { title: "下午茶點準備點心", category: "任務 C", icon: "🍰" },
-    4: { title: "收拾餐桌與洗碗合作", category: "任務 D", icon: "🍽️" },
-    5: { title: "桌遊與故事時間", category: "任務 E", icon: "🎲" },
-    6: { title: "晨間客廳大掃除", category: "任務 F", icon: "✨" },
-    7: { title: "午後運動伸展", category: "任務 G", icon: "🧘" },
-    8: { title: "收衣服、整理房間", category: "任務 H", icon: "👕" },
-    9: { title: "垃圾分類與整理", category: "任務 I", icon: "♻️" }
+    1: { title: "整理客廳與茶几", category: "空間整理" },
+    2: { title: "一起整理冰箱或準備點心", category: "料理與生活" },
+    3: { title: "一起講一個接龍故事", category: "陪伴與交流" },
+    4: { title: "全員一起做伸展操", category: "身體與戶外" },
+    5: { title: "用家裡現有物品做一個創作", category: "創意與探索" },
   };
 
   // 相容舊版 slot 參數的備用對照表
@@ -1433,84 +963,16 @@
   let familyRef = null;
   let html5QrCode = null;
   let currentPendingTask = null;
-  let toastTimer = null;
-  let splashDismissTimer = null;
-
-  // ================= 進入畫面互動與手動進入控制 =================
-  function dismissSplashScreen() {
-    const splash = document.getElementById("splash-screen");
-    if (splash) splash.classList.add("hidden");
-  }
-
-  function replaySplashAnimation() {
-    const splash = document.getElementById("splash-screen");
-    if (!splash) return;
-    const oldStage = document.getElementById("splash-stage");
-    const clonedStage = oldStage.cloneNode(true);
-    oldStage.parentNode.replaceChild(clonedStage, oldStage);
-  }
-
-  function bounceSplashToaster() {
-    const toaster = document.getElementById("splash-toaster-group");
-    if (!toaster) return;
-    toaster.style.animation = "none";
-    toaster.style.opacity = "1";
-    toaster.classList.remove("toast-tap-bounce");
-    void toaster.offsetWidth;
-    toaster.classList.add("toast-tap-bounce");
-    spawnSplashHearts(170, 118);
-  }
-
-  function spawnSplashHearts(cx, topY) {
-    const effectsLayer = document.getElementById("splash-tap-effects");
-    if (!effectsLayer) return;
-
-    const particles = [
-      { dx: -14, dy: -4, scale: 0.85, fill: "#c26042", delay: 0 },
-      { dx: 0,   dy: -10, scale: 1.15, fill: "#f9d46d", delay: 60 },
-      { dx: 15,  dy: -3, scale: 0.8,  fill: "#f9d46d", delay: 120 }
-    ];
-
-    particles.forEach(p => {
-      setTimeout(() => {
-        const x = cx + p.dx;
-        const y = topY + p.dy;
-        const s = p.scale;
-        const heart = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        const d = `M ${x} ${y} C ${x} ${y - 5 * s}, ${x - 7 * s} ${y - 5 * s}, ${x - 7 * s} ${y} C ${x - 7 * s} ${y + 5 * s}, ${x} ${y + 10 * s}, ${x} ${y + 10 * s} C ${x} ${y + 10 * s}, ${x + 7 * s} ${y + 5 * s}, ${x + 7 * s} ${y} C ${x + 7 * s} ${y - 5 * s}, ${x} ${y - 5 * s}, ${x} ${y} Z`;
-        heart.setAttribute("d", d);
-        heart.setAttribute("fill", p.fill);
-        heart.setAttribute("stroke", "#56392d");
-        heart.setAttribute("stroke-width", "1.6");
-        heart.setAttribute("stroke-linejoin", "round");
-        heart.classList.add("tap-heart-particle");
-        effectsLayer.appendChild(heart);
-        setTimeout(() => heart.remove(), 980);
-      }, p.delay);
-    });
-  }
-
-  function bounceSplashToast(groupEl, cx, topY) {
-    const innerSway = groupEl.firstElementChild;
-    if (innerSway) {
-      innerSway.classList.remove("toast-tap-bounce");
-      void innerSway.offsetWidth;
-      innerSway.classList.add("toast-tap-bounce");
-      setTimeout(() => innerSway.classList.remove("toast-tap-bounce"), 660);
-    }
-    spawnSplashHearts(cx, topY);
-  }
+  let selectedTransferTarget = "";
 
   window.addEventListener("DOMContentLoaded", () => {
-    // 不自動進入首頁，讓使用者悠閒觀賞並點擊吐司互動後，自行按「進入家庭餐桌」按鈕進入
+    setTimeout(() => document.getElementById("splash-screen").classList.add("hidden"), 1300);
+
     const syncDot = document.getElementById("sync-dot");
-    const statusText = document.getElementById("firebase-status-text");
     if (isCloudConnected) {
       syncDot.classList.remove("offline");
-      statusText.innerHTML = `🟢 <b>已連線至 Firebase 雲端</b>：輸入同一組家庭代碼的成員會自動同步顯示在首頁排行榜。`;
     } else {
       syncDot.classList.add("offline");
-      statusText.innerHTML = `⚪ <b>目前為單機模式</b>：請檢查網路連線狀態。`;
     }
 
     renderGifts("all");
@@ -1533,9 +995,100 @@
       return openSetupModal(false);
     }
     stopCamera();
+    closeInlineRename();
     document.getElementById("settings-current-user").textContent = userProfile.role;
     document.getElementById("settings-family-code").textContent = userProfile.familyCode;
     switchView("view-settings");
+  }
+
+  function openInlineRename() {
+    if (!userProfile || !userProfile.role) return;
+    document.getElementById("settings-name-display").style.display = "none";
+    const editor = document.getElementById("settings-name-editor");
+    editor.classList.add("show");
+    const input = document.getElementById("input-rename-user");
+    input.value = userProfile.role;
+    input.focus();
+    input.select();
+  }
+
+  function closeInlineRename() {
+    const display = document.getElementById("settings-name-display");
+    const editor = document.getElementById("settings-name-editor");
+    if (display) display.style.display = "inline-flex";
+    if (editor) editor.classList.remove("show");
+  }
+
+  function handleRenameKeydown(event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      saveRenamedUser();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeInlineRename();
+    }
+  }
+
+  function saveRenamedUser() {
+    if (!userProfile || !userProfile.role) return showToast("請先登入你的帳號！");
+    const oldName = userProfile.role;
+    const newName = sanitizeName(document.getElementById("input-rename-user").value);
+
+    if (!newName) return showToast("請先輸入新的名字或稱謂！");
+    if (newName === oldName) {
+      closeInlineRename();
+      return;
+    }
+    if (familyData.members && familyData.members[newName] !== undefined) {
+      return showToast("家庭中已有相同名字的成員，請換一個名字！");
+    }
+
+    const currentPts = familyData.members[oldName] || 0;
+    delete familyData.members[oldName];
+    familyData.members[newName] = currentPts;
+
+    // 同步更新歷史紀錄中的舊名稱
+    familyData.history = (familyData.history || []).map(item => {
+      const updated = { ...item };
+      if (updated.type === "transfer") {
+        const fromName = updated.from === oldName ? newName : updated.from;
+        const toName = updated.to === oldName ? newName : updated.to;
+        updated.from = fromName;
+        updated.to = toName;
+        if (fromName && toName) {
+          updated.title = `贈與點數：${fromName} → ${toName}`;
+          updated.people = `${fromName} → ${toName}`;
+        }
+      } else if (updated.type === "redeem") {
+        if (updated.people === oldName) {
+          updated.people = newName;
+        }
+      } else if (updated.people) {
+        updated.people = updated.people
+          .split("、")
+          .map(p => (p === oldName ? newName : p))
+          .join("、");
+      }
+      return updated;
+    });
+
+    if (currentPendingTask && Array.isArray(currentPendingTask.selectedMembers)) {
+      currentPendingTask.selectedMembers = currentPendingTask.selectedMembers.map(
+        m => (m === oldName ? newName : m)
+      );
+    }
+    if (selectedTransferTarget === newName) {
+      selectedTransferTarget = "";
+    }
+
+    userProfile = { ...userProfile, role: newName };
+    localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(userProfile));
+
+    saveFamilyDataToStorage();
+    applyUserProfile();
+    refreshAllUI(false);
+    closeInlineRename();
+    showToast(`已將名字修改為「${newName}」`);
   }
 
   function logoutAccount() {
@@ -1547,6 +1100,7 @@
     userProfile = null;
     localStorage.removeItem(USER_PROFILE_KEY);
     familyData = { members: {}, claimedIds: [], history: [] };
+    selectedTransferTarget = "";
     document.getElementById("current-user-label").textContent = "未登入";
     document.getElementById("input-user-name").value = "";
     switchView("view-home");
@@ -1648,8 +1202,8 @@
     const name = sanitizeName(document.getElementById("input-user-name").value);
     const code = sanitizeName(document.getElementById("input-family-code").value).toUpperCase();
 
-    if (!name) return showToast("請先輸入你的名字或稱謂！", "error");
-    if (!code) return showToast("請輸入家庭代碼！", "error");
+    if (!name) return showToast("請先輸入你的名字或稱謂！");
+    if (!code) return showToast("請輸入家庭代碼！");
 
     userProfile = { familyCode: code, role: name };
     localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(userProfile));
@@ -1680,10 +1234,11 @@
       familyRef.on("value", (snapshot) => {
         const val = snapshot.val() || {};
         const members = val.members || {};
+        const activeName = (userProfile && userProfile.role) ? userProfile.role : myName;
 
-        if (myName && members[myName] === undefined) {
-          familyRef.child(`members/${myName}`).set(0);
-          members[myName] = 0;
+        if (activeName && members[activeName] === undefined) {
+          familyRef.child(`members/${activeName}`).set(0);
+          members[activeName] = 0;
         }
 
         familyData = {
@@ -1742,16 +1297,15 @@
     updatePointsUI(animate, fromPts);
     renderFamilyBoard();
     renderHistory();
-    renderTransferMemberChips();
+    renderTransferMembers();
     renderTransferHistory();
-    updateTransferBalanceState();
   }
 
   function buildToastSliceSvg() {
     return `
       <svg class="toast-slice-svg" viewBox="0 0 64 62" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M14 25C8 25 5 20.5 5 15.5C5 9.5 11.5 5 20 5H44C52.5 5 59 9.5 59 15.5C59 20.5 56 25 50 25V50C50 53.3137 47.3137 56 44 56H20C16.6863 56 14 53.3137 14 50V25Z"
-              fill="#f4f2ea" stroke="#56392d" stroke-width="3.2" stroke-linejoin="round"/>
+              fill="#FAF3E8" stroke="#8A624A" stroke-width="3.2" stroke-linejoin="round"/>
         <path d="M12 15.5C12 12.2 15.5 9.8 20.5 9.8" stroke="rgba(255,255,255,0.85)" stroke-width="2.2" stroke-linecap="round"/>
       </svg>
     `;
@@ -1863,29 +1417,28 @@
 
     const rawTid = params.get("tid");
     const tidNum = rawTid ? parseInt(rawTid, 10) : NaN;
+    let taskCategory = "";
     let taskTitle = "";
     let taskIcon = "🍞";
-    let badgeText = "";
 
     if (!isNaN(tidNum) && tidNum > 0) {
       const taskMeta = TASKS_BY_ID[tidNum];
-      const paddedTid = String(tidNum).padStart(2, "0");
       if (taskMeta) {
+        taskCategory = params.get("cat") || params.get("category") || taskMeta.category;
         taskTitle = params.get("task") || taskMeta.title;
-        taskIcon = taskMeta.icon;
-        badgeText = `✅ 任務 #${paddedTid}（${taskMeta.category}） · ${p}人任務`;
+        taskIcon = taskMeta.icon || "🍞";
       } else {
-        taskTitle = params.get("task") || `任務 #${paddedTid}`;
+        taskCategory = params.get("cat") || params.get("category") || "家庭任務";
+        taskTitle = params.get("task") || "家庭合作任務";
         taskIcon = "🍞";
-        badgeText = `✅ 任務 #${paddedTid} · ${p}人任務`;
       }
     } else {
       const rawSlot = (params.get("slot") || "morning").toLowerCase();
       const slot = TASK_MAP[rawSlot] ? rawSlot : "morning";
       const safeP = Math.max(2, p);
+      taskCategory = params.get("cat") || params.get("category") || SLOT_LABELS[slot] || "專屬任務";
       taskTitle = params.get("task") || TASK_MAP[slot][safeP];
       taskIcon = "🍞";
-      badgeText = `✅ ${SLOT_LABELS[slot] || "專屬任務"} · ${p}人任務`;
     }
 
     const oid = params.get("oid") || params.get("id") || `tid_${rawTid || "legacy"}_${p}_${t}`;
@@ -1894,6 +1447,7 @@
     currentPendingTask = {
       id: oid,
       tid: rawTid || "",
+      category: taskCategory,
       title: taskTitle,
       duration: t,
       peopleCount: p,
@@ -1903,9 +1457,9 @@
 
     document.getElementById("scan-subtitle").textContent = "掃描成功！請確認參與成員";
     document.getElementById("scan-task-icon").textContent = taskIcon;
-    document.getElementById("scan-badge").textContent = badgeText;
-    document.getElementById("scan-task-title").textContent = taskTitle;
-    document.getElementById("scan-task-meta").textContent = `專注時間 ${t} 分鐘 · 每位參與者 +${pts} 點`;
+    document.getElementById("scan-badge").textContent = `${taskCategory}`;
+    document.getElementById("scan-task-title").textContent = `${taskTitle}`;
+    document.getElementById("scan-task-meta").textContent = `${t} 分鐘 · +${pts} 點`;
     document.getElementById("participants-label").textContent = `誰參與了這次任務（最多選 ${p} 人）`;
     renderParticipants(currentPendingTask.selectedMembers, p);
 
@@ -1960,7 +1514,7 @@
           if (currentPendingTask.selectedMembers.length < currentPendingTask.peopleCount) {
             currentPendingTask.selectedMembers.push(name);
           } else {
-            showToast(`此任務為 ${currentPendingTask.peopleCount} 人任務，最多只能選 ${currentPendingTask.peopleCount} 人！`, "error");
+            showToast(`此任務為 ${currentPendingTask.peopleCount} 人任務，最多只能選 ${currentPendingTask.peopleCount} 人！`);
             return;
           }
         }
@@ -1974,7 +1528,7 @@
 
   function claimTaskPoints() {
     if (!currentPendingTask || familyData.claimedIds.includes(currentPendingTask.id)) return;
-    if (!currentPendingTask.selectedMembers.length) return showToast("請先登入你的帳號！", "error");
+    if (!currentPendingTask.selectedMembers.length) return showToast("請先登入你的帳號！");
 
     const oldMyPts = getMyPoints();
     const earnedPts = currentPendingTask.pts;
@@ -1988,6 +1542,7 @@
     familyData.claimedIds.push(currentPendingTask.id);
     familyData.history.unshift({
       type: "task",
+      category: currentPendingTask.category || "",
       title: currentPendingTask.title,
       date: dateStr,
       people: currentPendingTask.selectedMembers.join("、"),
@@ -2019,166 +1574,89 @@
     }, 1350);
   }
 
-  // ================= 贈與點數功能（含即時與送出點數不足通知） =================
+  // ================= 贈與點數功能（選擇同家庭成員） =================
   function openTransferView() {
     if (!userProfile || !userProfile.role) {
       return openSetupModal(false);
     }
-    const myPts = getMyPoints();
-    document.getElementById("transfer-my-points").textContent = myPts;
-    document.getElementById("transfer-target-input").value = "";
+    selectedTransferTarget = "";
+    document.getElementById("transfer-my-points").textContent = getMyPoints();
     document.getElementById("transfer-amount-input").value = "";
-    renderTransferMemberChips();
+    renderTransferMembers();
     renderTransferHistory();
-    updateTransferBalanceState();
     switchView("view-transfer");
-
-    if (myPts <= 0) {
-      showToast("⚠️ 目前點數不足（0 點），快去完成任務集點吧！", "error");
-    }
   }
 
-  function updateTransferBalanceState() {
-    const myPts = getMyPoints();
-    const pill = document.getElementById("transfer-balance-pill");
-    const warningBox = document.getElementById("transfer-warning-box");
-    const amountInput = document.getElementById("transfer-amount-input");
-    if (!pill || !warningBox || !amountInput) return;
-
-    const rawStr = amountInput.value.trim();
-    const typedAmt = Number(rawStr);
-
-    if (myPts <= 0) {
-      pill.classList.add("empty");
-      warningBox.style.display = "flex";
-      warningBox.textContent = "⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。";
-      if (rawStr !== "" && typedAmt > 0) {
-        amountInput.classList.add("input-error");
-      } else {
-        amountInput.classList.remove("input-error");
-      }
-    } else {
-      pill.classList.remove("empty");
-      if (rawStr !== "" && !isNaN(typedAmt) && typedAmt > myPts) {
-        amountInput.classList.add("input-error");
-        warningBox.style.display = "flex";
-        warningBox.textContent = `⚠️ 點數不足！你目前只有 ${myPts} 點（還差 ${typedAmt - myPts} 點）`;
-      } else {
-        amountInput.classList.remove("input-error");
-        warningBox.style.display = "none";
-      }
-    }
-  }
-
-  function validateTransferAmountLive() {
-    updateTransferBalanceState();
-  }
-
-  function triggerTransferInputShake() {
-    const amountInput = document.getElementById("transfer-amount-input");
-    if (!amountInput) return;
-    amountInput.classList.add("input-error");
-    amountInput.classList.remove("shake");
-    void amountInput.offsetWidth;
-    amountInput.classList.add("shake");
-  }
-
-  function renderTransferMemberChips() {
-    const container = document.getElementById("transfer-member-chips");
-    if (!container) return;
+  function renderTransferMembers() {
+    const row = document.getElementById("transfer-participants-row");
+    if (!row) return;
     const myRole = userProfile ? userProfile.role : "";
     const otherMembers = getGroupMemberNames().filter(name => name !== myRole);
 
+    if (selectedTransferTarget && !otherMembers.includes(selectedTransferTarget)) {
+      selectedTransferTarget = "";
+    }
+
     if (!otherMembers.length) {
-      container.innerHTML = `<span style="font-size:11px; color:var(--text-muted);">目前家庭尚無其他成員，可直接輸入對方稱謂</span>`;
+      row.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:10px 0;">目前家庭尚無其他成員可選擇</div>`;
       return;
     }
 
-    const currentInput = sanitizeName(document.getElementById("transfer-target-input").value);
-    container.innerHTML = otherMembers.map(name => {
-      const pts = familyData.members[name] || 0;
-      const isActive = currentInput === name;
-      return `<span class="quick-chip ${isActive ? 'active' : ''}" onclick="selectTransferTarget('${name}')">${name} (${pts}點)</span>`;
-    }).join("");
-  }
+    row.innerHTML = "";
+    otherMembers.forEach(name => {
+      const isSelected = selectedTransferTarget === name;
+      const div = document.createElement("div");
+      div.className = "person-item" + (isSelected ? " selected" : "");
 
-  function selectTransferTarget(name) {
-    document.getElementById("transfer-target-input").value = name;
-    renderTransferMemberChips();
-  }
+      div.onclick = () => {
+        selectedTransferTarget = (selectedTransferTarget === name) ? "" : name;
+        renderTransferMembers();
+      };
 
-  function syncTransferChipHighlight() {
-    renderTransferMemberChips();
+      div.innerHTML = `<div class="person-circle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.5-4 12.5-4 14 0"/></svg></div><span class="person-name">${name}</span>`;
+      row.appendChild(div);
+    });
   }
 
   function setTransferAmount(val) {
     const myPts = getMyPoints();
     if (myPts <= 0) {
-      triggerTransferInputShake();
-      updateTransferBalanceState();
-      showToast("⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。", "error");
+      showToast("你目前沒有可贈與的點數！");
       return;
     }
-    if (myPts < val) {
-      document.getElementById("transfer-amount-input").value = myPts;
-      updateTransferBalanceState();
-      showToast(`⚠️ 點數不足 ${val} 點！已為你帶入目前最高點數 ${myPts} 點`, "error");
-      return;
-    }
-    document.getElementById("transfer-amount-input").value = val;
-    updateTransferBalanceState();
+    document.getElementById("transfer-amount-input").value = Math.min(val, myPts);
   }
 
   function setTransferAllAmount() {
     const myPts = getMyPoints();
     if (myPts <= 0) {
-      triggerTransferInputShake();
-      updateTransferBalanceState();
-      showToast("⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。", "error");
+      showToast("你目前沒有可贈與的點數！");
       return;
     }
     document.getElementById("transfer-amount-input").value = myPts;
-    updateTransferBalanceState();
   }
 
   function submitGiftPoints() {
     const myRole = userProfile ? userProfile.role : "";
-    if (!myRole) return showToast("請先登入你的帳號！", "error");
+    if (!myRole) return showToast("請先登入你的帳號！");
 
     const myPts = getMyPoints();
-    const targetName = sanitizeName(document.getElementById("transfer-target-input").value);
+    const targetName = selectedTransferTarget;
     const rawAmountStr = document.getElementById("transfer-amount-input").value.trim();
     const amount = Number(rawAmountStr);
 
-    if (myPts <= 0) {
-      triggerTransferInputShake();
-      updateTransferBalanceState();
-      return showToast("⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。", "error");
-    }
-    if (!targetName) {
-      return showToast("請選擇或輸入受贈對象！", "error");
-    }
-    if (targetName === myRole) {
-      return showToast("不能贈與點數給自己喔！", "error");
+    if (!targetName || targetName === myRole || familyData.members[targetName] === undefined) {
+      return showToast("請先點選要贈與的家庭成員！");
     }
     if (!rawAmountStr || !Number.isInteger(amount) || amount <= 0) {
-      triggerTransferInputShake();
-      return showToast("請輸入大於 0 的整數點數！", "error");
+      return showToast("請輸入大於 0 的整數點數！");
     }
     if (amount > myPts) {
-      triggerTransferInputShake();
-      updateTransferBalanceState();
-      return showToast(`⚠️ 點數不足！你目前只有 ${myPts} 點（還差 ${amount - myPts} 點）`, "error");
+      return showToast(`點數不足！你目前只有 ${myPts} 點`);
     }
 
-    if (familyData.members[targetName] === undefined) {
-      if (!confirm(`「${targetName}」目前不在家庭成員名單中，確定要新增並贈與 ${amount} 點給他嗎？`)) {
-        return;
-      }
-    } else {
-      if (!confirm(`確定要從你的點數扣除 ${amount} 點，贈與給「${targetName}」嗎？`)) {
-        return;
-      }
+    if (!confirm(`確定要從你的點數扣除 ${amount} 點，贈與給「${targetName}」嗎？`)) {
+      return;
     }
 
     const now = new Date();
@@ -2200,6 +1678,7 @@
     });
 
     saveFamilyDataToStorage();
+    selectedTransferTarget = "";
     document.getElementById("transfer-amount-input").value = "";
     refreshAllUI(true, myPts);
     popHeaderToast();
@@ -2275,12 +1754,13 @@
       homeEl.textContent = pts;
     }
 
-    const goal = (Math.floor(pts / 150) + 1) * 150;
     document.getElementById("home-progress").style.width = Math.min(100, Math.round(((pts % 150) / 150) * 100)) + "%";
-    document.getElementById("home-hint").textContent = `再集 ${goal - pts} 點，兌換下一份獎勵！`;
   }
 
   function switchView(id) {
+    if (id !== "view-settings") {
+      closeInlineRename();
+    }
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     document.getElementById(id).classList.add("active");
   }
@@ -2293,9 +1773,13 @@
     }
     listEl.innerHTML = familyData.history.map((item, index) => {
       const display = formatHistoryPtsDisplay(item);
+      const isTaskWithCat = item.type === "task" && item.category;
+      const titleBlock = isTaskWithCat
+        ? `<div class="history-category">${item.category}</div><div class="history-title">${item.title}</div>`
+        : `<div class="history-title">${item.title}</div>`;
       return `
         <div class="history-item" style="animation-delay: ${index * 0.05}s">
-          <div><div class="history-title">${item.title}</div><div class="history-meta"><span>📅 ${item.date}</span><span>☺ ${item.people}</span></div></div>
+          <div>${titleBlock}<div class="history-meta"><span>📅 ${item.date}</span><span>☺ ${item.people}</span></div></div>
           <div class="history-pts ${display.isMinus ? 'minus' : ''}">${display.text}</div>
         </div>
       `;
@@ -2323,7 +1807,7 @@
     const g = GIFTS_DATA.find(x => x.id === id);
     const myRole = userProfile ? userProfile.role : "";
     const myPts = getMyPoints();
-    if (!g || myPts < g.cost) return showToast(`⚠️ 你的點數不足！兌換需要 ${g.cost} 點（目前 ${myPts} 點）`, "error");
+    if (!g || myPts < g.cost) return showToast("你的點數不足！");
 
     if (confirm(`要使用「${myRole}」的 ${g.cost} 點兌換「${g.name}」嗎？`)) {
       const now = new Date();
@@ -2359,15 +1843,10 @@
     showToast("已重置家庭點數回 0 點");
   }
 
-  function showToast(msg, type = "default") {
+  function showToast(msg) {
     const el = document.getElementById("toast-msg");
-    if (toastTimer) clearTimeout(toastTimer);
-    el.textContent = msg;
-    el.classList.toggle("error", type === "error");
-    el.classList.add("show");
-    toastTimer = setTimeout(() => {
-      el.classList.remove("show");
-    }, 2600);
+    el.textContent = msg; el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 2200);
   }
 </script>
 </body>
