@@ -21,34 +21,186 @@
     body { background-color: #E5E0D8; display: flex; justify-content: center; min-height: 100vh; }
     .app-container { width: 100%; max-width: 420px; min-height: 100vh; background-color: var(--bg-cream); color: var(--toast-brown); position: relative; overflow-x: hidden; padding: 24px 20px 40px; display: flex; flex-direction: column; }
 
-    /* ================= 開機畫面（保留原版 Logo 與彈跳動畫） ================= */
+    /* ================= 開機畫面：暖心設計概念動畫 ================= */
     #splash-screen {
       position: fixed;
       inset: 0;
       max-width: 420px;
       margin: 0 auto;
-      background-color: var(--bg-cream);
+      background: radial-gradient(circle at 50% 42%, #FAF6EE 0%, var(--bg-cream) 72%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      padding: 32px 28px;
       z-index: 999;
-      transition: opacity 0.55s ease, visibility 0.55s ease;
+      cursor: pointer;
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s ease;
     }
     #splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 
-    .splash-logo { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-    .splash-toast-svg { animation: toastPop 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
-    .splash-logo span { font-size: 28px; font-weight: 800; color: var(--toast-brown); opacity: 0; animation: textFadeUp 0.45s ease-out 0.25s forwards; }
+    .splash-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 100%;
+    }
 
-    @keyframes toastPop {
-      0% { opacity: 0; transform: translateY(36px) scale(0.9); }
-      55% { opacity: 1; transform: translateY(-10px) scale(1.05) rotate(-3deg); }
-      80% { transform: translateY(2px) scale(0.99) rotate(1deg); }
-      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    /* 暖陽呼吸光暈：象徵停下來的溫暖片刻 */
+    .splash-warm-glow {
+      position: absolute;
+      top: -22px;
+      width: 176px;
+      height: 176px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(242, 193, 125, 0.38) 0%, rgba(196, 92, 51, 0.10) 52%, rgba(244, 241, 234, 0) 75%);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.7);
+      animation: warmGlowBreathe 2.8s ease-out forwards;
+    }
+
+    .splash-illustration {
+      position: relative;
+      width: 136px;
+      height: 118px;
+      margin-bottom: 10px;
+      z-index: 1;
+    }
+
+    /* 烤麵包機拉桿輕壓 -> 兩片吐司暖心彈起靠近 */
+    .splash-lever {
+      transform-origin: 114px 86px;
+      animation: leverPress 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .splash-slice-back {
+      transform-origin: 54px 96px;
+      opacity: 0;
+      animation: sliceLeftPop 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
+    }
+    .splash-slice-front {
+      transform-origin: 76px 96px;
+      opacity: 0;
+      animation: sliceRightPop 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.38s forwards;
+    }
+
+    /* 裊裊升起的溫度熱氣與連結愛心 */
+    .splash-steam-1 {
+      opacity: 0;
+      animation: steamFloat 2.1s ease-out 0.85s forwards;
+    }
+    .splash-steam-2 {
+      opacity: 0;
+      animation: steamFloat 2.1s ease-out 1.05s forwards;
+    }
+    .splash-heart {
+      transform-origin: 66px 26px;
+      opacity: 0;
+      animation: heartRise 1.9s cubic-bezier(0.22, 1, 0.36, 1) 0.95s forwards;
+    }
+
+    .splash-brand-title {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--toast-brown);
+      opacity: 0;
+      animation: textFadeUp 0.6s ease-out 0.65s forwards;
+    }
+
+    .splash-divider {
+      width: 0;
+      height: 2.5px;
+      border-radius: 99px;
+      background-color: var(--toast-orange);
+      margin: 12px auto 14px;
+      opacity: 0.85;
+      animation: dividerExpand 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.9s forwards;
+    }
+
+    .splash-concept {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      opacity: 0;
+      animation: textFadeUp 0.7s ease-out 1.08s forwards;
+    }
+    .splash-concept-main {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--toast-brown);
+      letter-spacing: 0.8px;
+      line-height: 1.5;
+    }
+    .splash-concept-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--toast-orange);
+      letter-spacing: 0.6px;
+      line-height: 1.5;
+    }
+
+    .splash-skip-hint {
+      position: absolute;
+      bottom: 34px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 600;
+      color: #A59789;
+      letter-spacing: 1px;
+      opacity: 0;
+      animation: hintFadeIn 0.6s ease-out 1.55s forwards;
+    }
+
+    @keyframes warmGlowBreathe {
+      0% { opacity: 0; transform: scale(0.7); }
+      35% { opacity: 1; transform: scale(1.04); }
+      75% { opacity: 0.92; transform: scale(0.98); }
+      100% { opacity: 1; transform: scale(1.03); }
+    }
+    @keyframes leverPress {
+      0% { transform: translateY(0); }
+      12% { transform: translateY(10px); }
+      22% { transform: translateY(10px); }
+      34% { transform: translateY(0); }
+      100% { transform: translateY(0); }
+    }
+    @keyframes sliceLeftPop {
+      0% { opacity: 0; transform: translateY(34px) scale(0.92) rotate(0deg); }
+      52% { opacity: 1; transform: translateY(-7px) scale(1.03) rotate(-6deg); }
+      78% { opacity: 1; transform: translateY(1px) scale(0.99) rotate(-3deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(-4deg); }
+    }
+    @keyframes sliceRightPop {
+      0% { opacity: 0; transform: translateY(36px) scale(0.92) rotate(0deg); }
+      52% { opacity: 1; transform: translateY(-9px) scale(1.03) rotate(5deg); }
+      78% { opacity: 1; transform: translateY(1px) scale(0.99) rotate(2deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(3deg); }
+    }
+    @keyframes steamFloat {
+      0% { opacity: 0; transform: translateY(8px); }
+      35% { opacity: 0.75; transform: translateY(0); }
+      100% { opacity: 0.45; transform: translateY(-7px); }
+    }
+    @keyframes heartRise {
+      0% { opacity: 0; transform: translateY(12px) scale(0.5); }
+      40% { opacity: 1; transform: translateY(-2px) scale(1.12); }
+      70% { opacity: 1; transform: translateY(-5px) scale(0.98); }
+      100% { opacity: 0.95; transform: translateY(-6px) scale(1); }
+    }
+    @keyframes dividerExpand {
+      from { width: 0; opacity: 0; }
+      to { width: 34px; opacity: 0.85; }
+    }
+    @keyframes hintFadeIn {
+      from { opacity: 0; }
+      to { opacity: 0.85; }
     }
     @keyframes textFadeUp {
-      from { opacity: 0; transform: translateY(8px); }
+      from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
@@ -576,15 +728,59 @@
 <body>
 
 <div class="app-container">
-  <!-- 1. 開機畫面（保留原版 Logo） -->
-  <div id="splash-screen">
-    <div class="splash-logo">
-      <svg class="splash-toast-svg" width="68" height="68" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" color="#56392d">
-        <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#56392d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path>
-        <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#56392d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path>
+  <!-- 1. 開機畫面：暖心設計概念動畫 -->
+  <div id="splash-screen" onclick="dismissSplashScreen()">
+    <div class="splash-stage">
+      <div class="splash-warm-glow"></div>
+
+      <!-- 暖心小動畫：烤麵包機彈起兩片彼此靠近的吐司與溫度熱氣 -->
+      <svg class="splash-illustration" viewBox="0 0 136 118" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- 裁切吐司底部，讓吐司像是從烤麵包機插槽暖暖彈出 -->
+          <clipPath id="toaster-slot-clip">
+            <rect x="16" y="0" width="96" height="92" />
+          </clipPath>
+        </defs>
+
+        <!-- 裊裊升起的暖心熱氣與小愛心 -->
+        <path class="splash-steam-1" d="M46 36C44 31 48 27 46 22" stroke="#C45C33" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
+        <path class="splash-steam-2" d="M84 35C86 30 82 26 84 21" stroke="#C45C33" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
+        <path class="splash-heart" d="M66 31.5C66 31.5 60.2 27.6 60.2 23.8C60.2 21.8 61.8 20.3 63.7 20.3C64.9 20.3 65.7 20.9 66 21.7C66.3 20.9 67.1 20.3 68.3 20.3C70.2 20.3 71.8 21.8 71.8 23.8C71.8 27.6 66 31.5 66 31.5Z" fill="#C45C33"/>
+
+        <!-- 兩片一起彈出的吐司（象徵家人相聚與共同參與） -->
+        <g clip-path="url(#toaster-slot-clip)">
+          <!-- 左側吐司片 -->
+          <g class="splash-slice-back">
+            <path d="M35 92V56C35 56 26 44 41 44H59C74 44 65 56 65 56V89C65 90.6569 63.6569 92 62 92H35Z" fill="#F3E5D0" stroke="#56392d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M41.5 48.5C36.5 48.5 38 53.5 39.5 55.5" stroke="#FFFDF9" stroke-width="1.6" stroke-linecap="round"/>
+          </g>
+
+          <!-- 右側吐司片（與左側吐司片輕輕相依） -->
+          <g class="splash-slice-front">
+            <path d="M56 92V54C56 54 46 41 62.5 41H82.5C99 41 89 54 89 54V89C89 90.6569 87.6569 92 86 92H56Z" fill="#FAF3E8" stroke="#56392d" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M63 45.8C57.2 45.8 59 51 60.6 53.2" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- 烤麵包機插槽與右側小拉桿 -->
+        <line x1="25" y1="92" x2="103" y2="92" stroke="#56392d" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="42" y1="98" x2="86" y2="98" stroke="#D2C5B6" stroke-width="1.6" stroke-linecap="round"/>
+        <g class="splash-lever">
+          <line x1="103" y1="86" x2="113" y2="86" stroke="#56392d" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="115" cy="86" r="2.6" fill="#C45C33"/>
+        </g>
       </svg>
-      <span>ToastUP</span>
+
+      <div class="splash-brand-title">ToastUP</div>
+      <div class="splash-divider"></div>
+
+      <div class="splash-concept">
+        <div class="splash-concept-main">為忙碌日常，創造一段停下來的時間</div>
+        <div class="splash-concept-sub">在共同參與中，找回一起生活的溫度</div>
+      </div>
     </div>
+
+    <div class="splash-skip-hint">輕觸畫面進入</div>
   </div>
 
   <!-- 2. 完成任務：夾吐司片過場遮罩 -->
@@ -856,6 +1052,9 @@
         狀態檢查中...
       </p>
 
+      <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="replaySplashAnimation()">
+        ✨ 重播品牌暖心開場動畫
+      </button>
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="simulateQRResult('?tid=1&p=2&t=10&pts=10&oid=' + Date.now())">
         🧪 模擬掃描：任務 #01（2人 · 10點）
       </button>
@@ -943,9 +1142,32 @@
   let html5QrCode = null;
   let currentPendingTask = null;
   let toastTimer = null;
+  let splashTimer = null;
+
+  function startSplashTimer(duration = 2900) {
+    if (splashTimer) clearTimeout(splashTimer);
+    splashTimer = setTimeout(() => {
+      dismissSplashScreen();
+    }, duration);
+  }
+
+  function dismissSplashScreen() {
+    if (splashTimer) clearTimeout(splashTimer);
+    const splash = document.getElementById("splash-screen");
+    if (splash) splash.classList.add("hidden");
+  }
+
+  function replaySplashAnimation() {
+    const oldSplash = document.getElementById("splash-screen");
+    if (!oldSplash) return;
+    const clonedSplash = oldSplash.cloneNode(true);
+    clonedSplash.classList.remove("hidden");
+    oldSplash.parentNode.replaceChild(clonedSplash, oldSplash);
+    startSplashTimer(2900);
+  }
 
   window.addEventListener("DOMContentLoaded", () => {
-    setTimeout(() => document.getElementById("splash-screen").classList.add("hidden"), 1300);
+    startSplashTimer(2900);
 
     const syncDot = document.getElementById("sync-dot");
     const statusText = document.getElementById("firebase-status-text");
