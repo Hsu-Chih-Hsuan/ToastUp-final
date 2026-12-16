@@ -13,6 +13,7 @@
       --card-white: #FFFFFF;
       --toast-brown: #56392d;
       --toast-orange: #C45C33;
+      --alert-red: #C43D2B;
       --text-muted: #8C7B6E;
       --border-line: #EFECE6;
     }
@@ -151,10 +152,23 @@
       color: var(--toast-brown);
       background: #FAF8F5;
       outline: none;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
     }
     .text-input.uppercase { text-transform: uppercase; letter-spacing: 1px; }
     .text-input:focus { border-color: var(--toast-orange); background: #FFF; }
     .text-input[readonly] { background: #FDF6F3; border-color: #E8C9BC; color: var(--toast-orange); }
+    .text-input.input-error {
+      border-color: var(--alert-red) !important;
+      background: #FFF5F4 !important;
+      color: var(--alert-red) !important;
+    }
+    @keyframes shakeInput {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake { animation: shakeInput 0.35s ease; }
+
     .mini-action-btn {
       padding: 11px 12px;
       border-radius: 14px;
@@ -196,89 +210,11 @@
       margin-bottom: 14px;
       text-align: center;
     }
-    .current-account-name-row {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      margin-bottom: 6px;
-      max-width: 100%;
-    }
     .current-account-name {
       font-size: 18px;
       font-weight: 800;
       color: var(--toast-brown);
-      margin-bottom: 0;
-    }
-    .edit-name-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      padding: 0;
-      flex-shrink: 0;
-      transition: color 0.15s ease, background 0.15s ease, transform 0.15s ease;
-    }
-    .edit-name-btn:hover {
-      color: var(--toast-brown);
-      background: #EFECE6;
-    }
-    .edit-name-btn:active {
-      transform: scale(0.92);
-      color: var(--toast-orange);
-    }
-    .rename-editor {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .rename-editor.show {
-      display: flex;
-    }
-    .rename-input-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .rename-input-row .text-input {
-      padding: 8px 12px;
-      font-size: 14px;
-      text-align: left;
-    }
-    .rename-save-btn {
-      padding: 8px 12px;
-      border-radius: 12px;
-      border: none;
-      background: var(--toast-orange);
-      color: #FFF;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .rename-save-btn:active {
-      transform: scale(0.95);
-    }
-    .rename-cancel-btn {
-      padding: 8px 10px;
-      border-radius: 12px;
-      border: 1.5px solid #D8CFC4;
-      background: #FFF;
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .rename-cancel-btn:active {
-      background: #EFECE6;
+      margin-bottom: 6px;
     }
     .current-account-meta {
       font-size: 12px;
@@ -360,7 +296,7 @@
     .points-card {
       background: var(--card-white);
       border-radius: 22px;
-      padding: 22px 22px 20px;
+      padding: 22px 22px 18px;
       text-align: center;
       box-shadow: 0 6px 20px rgba(86, 57, 45, 0.05);
       margin-bottom: 14px;
@@ -377,8 +313,9 @@
     }
     .points-number.pop { transform: scale(1.18); }
     .points-unit { font-size: 14px; font-weight: 700; color: var(--text-muted); }
-    .progress-bar-bg { width: 100%; height: 7px; background-color: #EFECE6; border-radius: 99px; overflow: hidden; }
+    .progress-bar-bg { width: 100%; height: 7px; background-color: #EFECE6; border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
     .progress-bar-fill { height: 100%; background-color: var(--toast-orange); border-radius: 99px; transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
+    .points-hint { font-size: 12px; color: var(--text-muted); }
 
     /* ================= 家庭成員點數排行榜（統一奶油白吐司造型） ================= */
     .family-board {
@@ -539,7 +476,6 @@
 
     .history-list { display: flex; flex-direction: column; overflow-y: auto; max-height: 360px; }
     .history-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-bottom: 1px dashed #E2DCD3; animation: fadeInUp 0.3s ease-out backwards; }
-    .history-category { font-size: 11px; font-weight: 700; color: var(--toast-orange); margin-bottom: 2px; }
     .history-title { font-size: 15px; font-weight: 700; margin-bottom: 5px; }
     .history-meta { display: flex; gap: 10px; font-size: 11px; color: var(--text-muted); }
     .history-pts { font-size: 15px; font-weight: 800; color: var(--toast-orange); }
@@ -557,7 +493,26 @@
       font-weight: 800;
       padding: 5px 14px;
       border-radius: 99px;
-      margin: 0 auto 16px;
+      margin: 0 auto 14px;
+    }
+    .transfer-balance-pill.empty {
+      background: #FFF0EE;
+      color: var(--alert-red);
+      border: 1px solid #F5C6C0;
+    }
+    .transfer-warning-box {
+      background: #FFF2F0;
+      border: 1.5px solid #F3B7AF;
+      color: var(--alert-red);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 8px;
+      line-height: 1.4;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     .transfer-section-divider {
       margin-top: 18px;
@@ -590,7 +545,31 @@
     .gift-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
     .gift-cost { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 800; color: var(--toast-orange); }
 
-    .toast-msg { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--toast-brown); color: #FFF; padding: 10px 20px; border-radius: 99px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.3s ease; z-index: 1000; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    /* 頂部懸浮提示通知（避免手機虛擬鍵盤遮擋，支援一般與錯誤警示樣式） */
+    .toast-msg {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-24px);
+      background: var(--toast-brown);
+      color: #FFF;
+      padding: 11px 18px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 1200;
+      max-width: min(380px, 90vw);
+      text-align: center;
+      line-height: 1.4;
+      box-shadow: 0 8px 22px rgba(86, 57, 45, 0.24);
+    }
+    .toast-msg.error {
+      background: var(--alert-red);
+      box-shadow: 0 8px 22px rgba(196, 61, 43, 0.34);
+    }
     .toast-msg.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
@@ -689,6 +668,7 @@
       <div class="progress-bar-bg">
         <div class="progress-bar-fill" id="home-progress" style="width: 0%;"></div>
       </div>
+      <div class="points-hint" id="home-hint">再集 150 點，兌換下一份獎勵！</div>
     </div>
 
     <!-- 家庭成員點數排行榜（統一奶油白吐司造型 Icon） -->
@@ -772,8 +752,8 @@
         <div id="qr-reader"></div>
         <div class="scanned-info" id="scanned-info" style="display:none;">
           <div class="scanned-task-icon" id="scan-task-icon">🍞</div>
-          <div class="scanned-task-badge" id="scan-badge">標題：空間整理</div>
-          <div class="scanned-task-name" id="scan-task-title">任務內容：整理客廳與茶几</div>
+          <div class="scanned-task-badge" id="scan-badge">✅ 已讀取任務卡片</div>
+          <div class="scanned-task-name" id="scan-task-title">整理客廳與茶几</div>
           <div class="scanned-task-meta" id="scan-task-meta">10 分鐘 · 2 人任務</div>
         </div>
       </div>
@@ -795,20 +775,25 @@
   <section id="view-transfer" class="view">
     <div class="sub-card">
       <button class="close-btn" onclick="switchView('view-home')">✕</button>
-      <div class="sub-title" style="margin-bottom: 12px;">贈與點數</div>
+      <div class="sub-title">贈與點數</div>
+      <div class="sub-subtitle">把辛苦累積的吐司點數分享給家人</div>
 
-      <div class="transfer-balance-pill">
+      <div class="transfer-balance-pill" id="transfer-balance-pill">
         <span>目前擁有點數：</span>
         <span id="transfer-my-points">0</span>
         <span>pts</span>
       </div>
 
-      <div class="participants-label">選擇要贈與的家庭成員</div>
-      <div class="participants-row" id="transfer-participants-row" style="margin-bottom: 16px;"></div>
+      <div class="input-group">
+        <label class="input-label">受贈對象（點選家人或輸入名字）</label>
+        <input type="text" id="transfer-target-input" class="text-input" placeholder="請選擇或輸入家人名字..." maxlength="10" oninput="syncTransferChipHighlight()" />
+        <div class="quick-chips" id="transfer-member-chips"></div>
+      </div>
 
       <div class="input-group" style="margin-bottom: 14px;">
         <label class="input-label">贈與點數</label>
-        <input type="number" id="transfer-amount-input" class="text-input" placeholder="請輸入要贈與的點數" min="1" step="1" inputmode="numeric" />
+        <input type="number" id="transfer-amount-input" class="text-input" placeholder="請輸入要贈與的點數（正整數）" min="1" step="1" inputmode="numeric" oninput="validateTransferAmountLive()" />
+        <div id="transfer-warning-box" class="transfer-warning-box" style="display:none;"></div>
         <div class="quick-chips">
           <span class="quick-chip" onclick="setTransferAmount(10)">+10 點</span>
           <span class="quick-chip" onclick="setTransferAmount(20)">+20 點</span>
@@ -817,7 +802,7 @@
         </div>
       </div>
 
-      <button class="claim-btn" style="width: 100%; justify-content: center;" onclick="submitGiftPoints()">
+      <button class="claim-btn" id="btn-submit-transfer" style="width: 100%; justify-content: center;" onclick="submitGiftPoints()">
         <span>🤝</span>
         <span>確認贈與點數</span>
       </button>
@@ -844,7 +829,7 @@
     </div>
     <div class="sub-card">
       <button class="close-btn" onclick="switchView('view-home')">✕</button>
-      <div class="sub-title" style="margin-bottom: 14px;">所有紀錄</div>
+      <div class="sub-title" style="margin-bottom: 14px;">家庭共同紀錄</div>
       <div class="history-list" id="history-list"></div>
     </div>
   </section>
@@ -856,21 +841,7 @@
       <div class="sub-title" style="margin-bottom: 14px;">帳號與設定</div>
 
       <div class="current-account-card">
-        <div class="current-account-name-row" id="settings-name-display">
-          <span class="current-account-name" id="settings-current-user">未登入</span>
-          <button type="button" class="edit-name-btn" onclick="openInlineRename()" title="修改名字" aria-label="修改名字">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
-            </svg>
-          </button>
-        </div>
-        <div class="rename-editor" id="settings-name-editor">
-          <div class="rename-input-row">
-            <input type="text" id="input-rename-user" class="text-input" placeholder="輸入新名字" maxlength="10" onkeydown="handleRenameKeydown(event)" />
-            <button type="button" class="rename-save-btn" onclick="saveRenamedUser()">儲存</button>
-            <button type="button" class="rename-cancel-btn" onclick="closeInlineRename()">取消</button>
-          </div>
-        </div>
+        <div class="current-account-name" id="settings-current-user">未登入</div>
         <div class="current-account-meta">
           <span>家庭代碼：<b style="color:var(--toast-brown);" id="settings-family-code">TOAST-0000</b></span>
           <span class="family-code-tag" onclick="copyCurrentFamilyCode()">複製</span>
@@ -881,14 +852,18 @@
         登出目前帳號
       </button>
 
+      <p id="firebase-status-text" style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px;">
+        狀態檢查中...
+      </p>
+
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="simulateQRResult('?tid=1&p=2&t=10&pts=10&oid=' + Date.now())">
-        🧪 模擬掃描：空間整理（2人 · 10點）
+        🧪 模擬掃描：任務 #01（2人 · 10點）
       </button>
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="simulateQRResult('?tid=2&p=3&t=20&pts=24&oid=' + Date.now())">
-        🧪 模擬掃描：料理與生活（3人 · 24點）
+        🧪 模擬掃描：任務 #02（3人 · 24點）
       </button>
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 14px;" onclick="simulateQRResult('?tid=5&p=4&t=30&pts=45&oid=' + Date.now())">
-        🧪 模擬掃描：創意與探索（4人 · 45點）
+        🧪 模擬掃描：任務 #05（4人 · 45點）
       </button>
 
       <button class="menu-btn" style="min-height: 44px; width: 100%; border: 1.5px solid #D8CFC4; margin-top: auto;" onclick="resetAllData()">
@@ -926,11 +901,15 @@
 
   // 任務編號 (tid) 對照表：對應 ESP32 端 task.id，確保熱感應紙與網頁顯示完全一致
   const TASKS_BY_ID = {
-    1: { title: "整理客廳與茶几", category: "空間整理" },
-    2: { title: "一起整理冰箱或準備點心", category: "料理與生活" },
-    3: { title: "一起講一個接龍故事", category: "陪伴與交流" },
-    4: { title: "全員一起做伸展操", category: "身體與戶外" },
-    5: { title: "用家裡現有物品做一個創作", category: "創意與探索" },
+    1: { title: "整理客廳與茶几", category: "任務 A", icon: "🧹" },
+    2: { title: "一起準備豐盛早餐", category: "任務 B", icon: "🍳" },
+    3: { title: "下午茶點準備點心", category: "任務 C", icon: "🍰" },
+    4: { title: "收拾餐桌與洗碗合作", category: "任務 D", icon: "🍽️" },
+    5: { title: "桌遊與故事時間", category: "任務 E", icon: "🎲" },
+    6: { title: "晨間客廳大掃除", category: "任務 F", icon: "✨" },
+    7: { title: "午後運動伸展", category: "任務 G", icon: "🧘" },
+    8: { title: "收衣服、整理房間", category: "任務 H", icon: "👕" },
+    9: { title: "垃圾分類與整理", category: "任務 I", icon: "♻️" }
   };
 
   // 相容舊版 slot 參數的備用對照表
@@ -963,16 +942,19 @@
   let familyRef = null;
   let html5QrCode = null;
   let currentPendingTask = null;
-  let selectedTransferTarget = "";
+  let toastTimer = null;
 
   window.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => document.getElementById("splash-screen").classList.add("hidden"), 1300);
 
     const syncDot = document.getElementById("sync-dot");
+    const statusText = document.getElementById("firebase-status-text");
     if (isCloudConnected) {
       syncDot.classList.remove("offline");
+      statusText.innerHTML = `🟢 <b>已連線至 Firebase 雲端</b>：輸入同一組家庭代碼的成員會自動同步顯示在首頁排行榜。`;
     } else {
       syncDot.classList.add("offline");
+      statusText.innerHTML = `⚪ <b>目前為單機模式</b>：請檢查網路連線狀態。`;
     }
 
     renderGifts("all");
@@ -995,100 +977,9 @@
       return openSetupModal(false);
     }
     stopCamera();
-    closeInlineRename();
     document.getElementById("settings-current-user").textContent = userProfile.role;
     document.getElementById("settings-family-code").textContent = userProfile.familyCode;
     switchView("view-settings");
-  }
-
-  function openInlineRename() {
-    if (!userProfile || !userProfile.role) return;
-    document.getElementById("settings-name-display").style.display = "none";
-    const editor = document.getElementById("settings-name-editor");
-    editor.classList.add("show");
-    const input = document.getElementById("input-rename-user");
-    input.value = userProfile.role;
-    input.focus();
-    input.select();
-  }
-
-  function closeInlineRename() {
-    const display = document.getElementById("settings-name-display");
-    const editor = document.getElementById("settings-name-editor");
-    if (display) display.style.display = "inline-flex";
-    if (editor) editor.classList.remove("show");
-  }
-
-  function handleRenameKeydown(event) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      saveRenamedUser();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      closeInlineRename();
-    }
-  }
-
-  function saveRenamedUser() {
-    if (!userProfile || !userProfile.role) return showToast("請先登入你的帳號！");
-    const oldName = userProfile.role;
-    const newName = sanitizeName(document.getElementById("input-rename-user").value);
-
-    if (!newName) return showToast("請先輸入新的名字或稱謂！");
-    if (newName === oldName) {
-      closeInlineRename();
-      return;
-    }
-    if (familyData.members && familyData.members[newName] !== undefined) {
-      return showToast("家庭中已有相同名字的成員，請換一個名字！");
-    }
-
-    const currentPts = familyData.members[oldName] || 0;
-    delete familyData.members[oldName];
-    familyData.members[newName] = currentPts;
-
-    // 同步更新歷史紀錄中的舊名稱
-    familyData.history = (familyData.history || []).map(item => {
-      const updated = { ...item };
-      if (updated.type === "transfer") {
-        const fromName = updated.from === oldName ? newName : updated.from;
-        const toName = updated.to === oldName ? newName : updated.to;
-        updated.from = fromName;
-        updated.to = toName;
-        if (fromName && toName) {
-          updated.title = `贈與點數：${fromName} → ${toName}`;
-          updated.people = `${fromName} → ${toName}`;
-        }
-      } else if (updated.type === "redeem") {
-        if (updated.people === oldName) {
-          updated.people = newName;
-        }
-      } else if (updated.people) {
-        updated.people = updated.people
-          .split("、")
-          .map(p => (p === oldName ? newName : p))
-          .join("、");
-      }
-      return updated;
-    });
-
-    if (currentPendingTask && Array.isArray(currentPendingTask.selectedMembers)) {
-      currentPendingTask.selectedMembers = currentPendingTask.selectedMembers.map(
-        m => (m === oldName ? newName : m)
-      );
-    }
-    if (selectedTransferTarget === newName) {
-      selectedTransferTarget = "";
-    }
-
-    userProfile = { ...userProfile, role: newName };
-    localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(userProfile));
-
-    saveFamilyDataToStorage();
-    applyUserProfile();
-    refreshAllUI(false);
-    closeInlineRename();
-    showToast(`已將名字修改為「${newName}」`);
   }
 
   function logoutAccount() {
@@ -1100,7 +991,6 @@
     userProfile = null;
     localStorage.removeItem(USER_PROFILE_KEY);
     familyData = { members: {}, claimedIds: [], history: [] };
-    selectedTransferTarget = "";
     document.getElementById("current-user-label").textContent = "未登入";
     document.getElementById("input-user-name").value = "";
     switchView("view-home");
@@ -1202,8 +1092,8 @@
     const name = sanitizeName(document.getElementById("input-user-name").value);
     const code = sanitizeName(document.getElementById("input-family-code").value).toUpperCase();
 
-    if (!name) return showToast("請先輸入你的名字或稱謂！");
-    if (!code) return showToast("請輸入家庭代碼！");
+    if (!name) return showToast("請先輸入你的名字或稱謂！", "error");
+    if (!code) return showToast("請輸入家庭代碼！", "error");
 
     userProfile = { familyCode: code, role: name };
     localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(userProfile));
@@ -1234,11 +1124,10 @@
       familyRef.on("value", (snapshot) => {
         const val = snapshot.val() || {};
         const members = val.members || {};
-        const activeName = (userProfile && userProfile.role) ? userProfile.role : myName;
 
-        if (activeName && members[activeName] === undefined) {
-          familyRef.child(`members/${activeName}`).set(0);
-          members[activeName] = 0;
+        if (myName && members[myName] === undefined) {
+          familyRef.child(`members/${myName}`).set(0);
+          members[myName] = 0;
         }
 
         familyData = {
@@ -1297,8 +1186,9 @@
     updatePointsUI(animate, fromPts);
     renderFamilyBoard();
     renderHistory();
-    renderTransferMembers();
+    renderTransferMemberChips();
     renderTransferHistory();
+    updateTransferBalanceState();
   }
 
   function buildToastSliceSvg() {
@@ -1417,28 +1307,29 @@
 
     const rawTid = params.get("tid");
     const tidNum = rawTid ? parseInt(rawTid, 10) : NaN;
-    let taskCategory = "";
     let taskTitle = "";
     let taskIcon = "🍞";
+    let badgeText = "";
 
     if (!isNaN(tidNum) && tidNum > 0) {
       const taskMeta = TASKS_BY_ID[tidNum];
+      const paddedTid = String(tidNum).padStart(2, "0");
       if (taskMeta) {
-        taskCategory = params.get("cat") || params.get("category") || taskMeta.category;
         taskTitle = params.get("task") || taskMeta.title;
-        taskIcon = taskMeta.icon || "🍞";
+        taskIcon = taskMeta.icon;
+        badgeText = `✅ 任務 #${paddedTid}（${taskMeta.category}） · ${p}人任務`;
       } else {
-        taskCategory = params.get("cat") || params.get("category") || "家庭任務";
-        taskTitle = params.get("task") || "家庭合作任務";
+        taskTitle = params.get("task") || `任務 #${paddedTid}`;
         taskIcon = "🍞";
+        badgeText = `✅ 任務 #${paddedTid} · ${p}人任務`;
       }
     } else {
       const rawSlot = (params.get("slot") || "morning").toLowerCase();
       const slot = TASK_MAP[rawSlot] ? rawSlot : "morning";
       const safeP = Math.max(2, p);
-      taskCategory = params.get("cat") || params.get("category") || SLOT_LABELS[slot] || "專屬任務";
       taskTitle = params.get("task") || TASK_MAP[slot][safeP];
       taskIcon = "🍞";
+      badgeText = `✅ ${SLOT_LABELS[slot] || "專屬任務"} · ${p}人任務`;
     }
 
     const oid = params.get("oid") || params.get("id") || `tid_${rawTid || "legacy"}_${p}_${t}`;
@@ -1447,7 +1338,6 @@
     currentPendingTask = {
       id: oid,
       tid: rawTid || "",
-      category: taskCategory,
       title: taskTitle,
       duration: t,
       peopleCount: p,
@@ -1457,9 +1347,9 @@
 
     document.getElementById("scan-subtitle").textContent = "掃描成功！請確認參與成員";
     document.getElementById("scan-task-icon").textContent = taskIcon;
-    document.getElementById("scan-badge").textContent = `${taskCategory}`;
-    document.getElementById("scan-task-title").textContent = `${taskTitle}`;
-    document.getElementById("scan-task-meta").textContent = `${t} 分鐘 · +${pts} 點`;
+    document.getElementById("scan-badge").textContent = badgeText;
+    document.getElementById("scan-task-title").textContent = taskTitle;
+    document.getElementById("scan-task-meta").textContent = `專注時間 ${t} 分鐘 · 每位參與者 +${pts} 點`;
     document.getElementById("participants-label").textContent = `誰參與了這次任務（最多選 ${p} 人）`;
     renderParticipants(currentPendingTask.selectedMembers, p);
 
@@ -1514,7 +1404,7 @@
           if (currentPendingTask.selectedMembers.length < currentPendingTask.peopleCount) {
             currentPendingTask.selectedMembers.push(name);
           } else {
-            showToast(`此任務為 ${currentPendingTask.peopleCount} 人任務，最多只能選 ${currentPendingTask.peopleCount} 人！`);
+            showToast(`此任務為 ${currentPendingTask.peopleCount} 人任務，最多只能選 ${currentPendingTask.peopleCount} 人！`, "error");
             return;
           }
         }
@@ -1528,7 +1418,7 @@
 
   function claimTaskPoints() {
     if (!currentPendingTask || familyData.claimedIds.includes(currentPendingTask.id)) return;
-    if (!currentPendingTask.selectedMembers.length) return showToast("請先登入你的帳號！");
+    if (!currentPendingTask.selectedMembers.length) return showToast("請先登入你的帳號！", "error");
 
     const oldMyPts = getMyPoints();
     const earnedPts = currentPendingTask.pts;
@@ -1542,7 +1432,6 @@
     familyData.claimedIds.push(currentPendingTask.id);
     familyData.history.unshift({
       type: "task",
-      category: currentPendingTask.category || "",
       title: currentPendingTask.title,
       date: dateStr,
       people: currentPendingTask.selectedMembers.join("、"),
@@ -1574,89 +1463,166 @@
     }, 1350);
   }
 
-  // ================= 贈與點數功能（選擇同家庭成員） =================
+  // ================= 贈與點數功能（含即時與送出點數不足通知） =================
   function openTransferView() {
     if (!userProfile || !userProfile.role) {
       return openSetupModal(false);
     }
-    selectedTransferTarget = "";
-    document.getElementById("transfer-my-points").textContent = getMyPoints();
+    const myPts = getMyPoints();
+    document.getElementById("transfer-my-points").textContent = myPts;
+    document.getElementById("transfer-target-input").value = "";
     document.getElementById("transfer-amount-input").value = "";
-    renderTransferMembers();
+    renderTransferMemberChips();
     renderTransferHistory();
+    updateTransferBalanceState();
     switchView("view-transfer");
+
+    if (myPts <= 0) {
+      showToast("⚠️ 目前點數不足（0 點），快去完成任務集點吧！", "error");
+    }
   }
 
-  function renderTransferMembers() {
-    const row = document.getElementById("transfer-participants-row");
-    if (!row) return;
+  function updateTransferBalanceState() {
+    const myPts = getMyPoints();
+    const pill = document.getElementById("transfer-balance-pill");
+    const warningBox = document.getElementById("transfer-warning-box");
+    const amountInput = document.getElementById("transfer-amount-input");
+    if (!pill || !warningBox || !amountInput) return;
+
+    const rawStr = amountInput.value.trim();
+    const typedAmt = Number(rawStr);
+
+    if (myPts <= 0) {
+      pill.classList.add("empty");
+      warningBox.style.display = "flex";
+      warningBox.textContent = "⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。";
+      if (rawStr !== "" && typedAmt > 0) {
+        amountInput.classList.add("input-error");
+      } else {
+        amountInput.classList.remove("input-error");
+      }
+    } else {
+      pill.classList.remove("empty");
+      if (rawStr !== "" && !isNaN(typedAmt) && typedAmt > myPts) {
+        amountInput.classList.add("input-error");
+        warningBox.style.display = "flex";
+        warningBox.textContent = `⚠️ 點數不足！你目前只有 ${myPts} 點（還差 ${typedAmt - myPts} 點）`;
+      } else {
+        amountInput.classList.remove("input-error");
+        warningBox.style.display = "none";
+      }
+    }
+  }
+
+  function validateTransferAmountLive() {
+    updateTransferBalanceState();
+  }
+
+  function triggerTransferInputShake() {
+    const amountInput = document.getElementById("transfer-amount-input");
+    if (!amountInput) return;
+    amountInput.classList.add("input-error");
+    amountInput.classList.remove("shake");
+    void amountInput.offsetWidth;
+    amountInput.classList.add("shake");
+  }
+
+  function renderTransferMemberChips() {
+    const container = document.getElementById("transfer-member-chips");
+    if (!container) return;
     const myRole = userProfile ? userProfile.role : "";
     const otherMembers = getGroupMemberNames().filter(name => name !== myRole);
 
-    if (selectedTransferTarget && !otherMembers.includes(selectedTransferTarget)) {
-      selectedTransferTarget = "";
-    }
-
     if (!otherMembers.length) {
-      row.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:10px 0;">目前家庭尚無其他成員可選擇</div>`;
+      container.innerHTML = `<span style="font-size:11px; color:var(--text-muted);">目前家庭尚無其他成員，可直接輸入對方稱謂</span>`;
       return;
     }
 
-    row.innerHTML = "";
-    otherMembers.forEach(name => {
-      const isSelected = selectedTransferTarget === name;
-      const div = document.createElement("div");
-      div.className = "person-item" + (isSelected ? " selected" : "");
+    const currentInput = sanitizeName(document.getElementById("transfer-target-input").value);
+    container.innerHTML = otherMembers.map(name => {
+      const pts = familyData.members[name] || 0;
+      const isActive = currentInput === name;
+      return `<span class="quick-chip ${isActive ? 'active' : ''}" onclick="selectTransferTarget('${name}')">${name} (${pts}點)</span>`;
+    }).join("");
+  }
 
-      div.onclick = () => {
-        selectedTransferTarget = (selectedTransferTarget === name) ? "" : name;
-        renderTransferMembers();
-      };
+  function selectTransferTarget(name) {
+    document.getElementById("transfer-target-input").value = name;
+    renderTransferMemberChips();
+  }
 
-      div.innerHTML = `<div class="person-circle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.5-4 12.5-4 14 0"/></svg></div><span class="person-name">${name}</span>`;
-      row.appendChild(div);
-    });
+  function syncTransferChipHighlight() {
+    renderTransferMemberChips();
   }
 
   function setTransferAmount(val) {
     const myPts = getMyPoints();
     if (myPts <= 0) {
-      showToast("你目前沒有可贈與的點數！");
+      triggerTransferInputShake();
+      updateTransferBalanceState();
+      showToast("⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。", "error");
       return;
     }
-    document.getElementById("transfer-amount-input").value = Math.min(val, myPts);
+    if (myPts < val) {
+      document.getElementById("transfer-amount-input").value = myPts;
+      updateTransferBalanceState();
+      showToast(`⚠️ 點數不足 ${val} 點！已為你帶入目前最高點數 ${myPts} 點`, "error");
+      return;
+    }
+    document.getElementById("transfer-amount-input").value = val;
+    updateTransferBalanceState();
   }
 
   function setTransferAllAmount() {
     const myPts = getMyPoints();
     if (myPts <= 0) {
-      showToast("你目前沒有可贈與的點數！");
+      triggerTransferInputShake();
+      updateTransferBalanceState();
+      showToast("⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。", "error");
       return;
     }
     document.getElementById("transfer-amount-input").value = myPts;
+    updateTransferBalanceState();
   }
 
   function submitGiftPoints() {
     const myRole = userProfile ? userProfile.role : "";
-    if (!myRole) return showToast("請先登入你的帳號！");
+    if (!myRole) return showToast("請先登入你的帳號！", "error");
 
     const myPts = getMyPoints();
-    const targetName = selectedTransferTarget;
+    const targetName = sanitizeName(document.getElementById("transfer-target-input").value);
     const rawAmountStr = document.getElementById("transfer-amount-input").value.trim();
     const amount = Number(rawAmountStr);
 
-    if (!targetName || targetName === myRole || familyData.members[targetName] === undefined) {
-      return showToast("請先點選要贈與的家庭成員！");
+    if (myPts <= 0) {
+      triggerTransferInputShake();
+      updateTransferBalanceState();
+      return showToast("⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。", "error");
+    }
+    if (!targetName) {
+      return showToast("請選擇或輸入受贈對象！", "error");
+    }
+    if (targetName === myRole) {
+      return showToast("不能贈與點數給自己喔！", "error");
     }
     if (!rawAmountStr || !Number.isInteger(amount) || amount <= 0) {
-      return showToast("請輸入大於 0 的整數點數！");
+      triggerTransferInputShake();
+      return showToast("請輸入大於 0 的整數點數！", "error");
     }
     if (amount > myPts) {
-      return showToast(`點數不足！你目前只有 ${myPts} 點`);
+      triggerTransferInputShake();
+      updateTransferBalanceState();
+      return showToast(`⚠️ 點數不足！你目前只有 ${myPts} 點（還差 ${amount - myPts} 點）`, "error");
     }
 
-    if (!confirm(`確定要從你的點數扣除 ${amount} 點，贈與給「${targetName}」嗎？`)) {
-      return;
+    if (familyData.members[targetName] === undefined) {
+      if (!confirm(`「${targetName}」目前不在家庭成員名單中，確定要新增並贈與 ${amount} 點給他嗎？`)) {
+        return;
+      }
+    } else {
+      if (!confirm(`確定要從你的點數扣除 ${amount} 點，贈與給「${targetName}」嗎？`)) {
+        return;
+      }
     }
 
     const now = new Date();
@@ -1678,7 +1644,6 @@
     });
 
     saveFamilyDataToStorage();
-    selectedTransferTarget = "";
     document.getElementById("transfer-amount-input").value = "";
     refreshAllUI(true, myPts);
     popHeaderToast();
@@ -1754,13 +1719,12 @@
       homeEl.textContent = pts;
     }
 
+    const goal = (Math.floor(pts / 150) + 1) * 150;
     document.getElementById("home-progress").style.width = Math.min(100, Math.round(((pts % 150) / 150) * 100)) + "%";
+    document.getElementById("home-hint").textContent = `再集 ${goal - pts} 點，兌換下一份獎勵！`;
   }
 
   function switchView(id) {
-    if (id !== "view-settings") {
-      closeInlineRename();
-    }
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     document.getElementById(id).classList.add("active");
   }
@@ -1773,13 +1737,9 @@
     }
     listEl.innerHTML = familyData.history.map((item, index) => {
       const display = formatHistoryPtsDisplay(item);
-      const isTaskWithCat = item.type === "task" && item.category;
-      const titleBlock = isTaskWithCat
-        ? `<div class="history-category">${item.category}</div><div class="history-title">${item.title}</div>`
-        : `<div class="history-title">${item.title}</div>`;
       return `
         <div class="history-item" style="animation-delay: ${index * 0.05}s">
-          <div>${titleBlock}<div class="history-meta"><span>📅 ${item.date}</span><span>☺ ${item.people}</span></div></div>
+          <div><div class="history-title">${item.title}</div><div class="history-meta"><span>📅 ${item.date}</span><span>☺ ${item.people}</span></div></div>
           <div class="history-pts ${display.isMinus ? 'minus' : ''}">${display.text}</div>
         </div>
       `;
@@ -1807,7 +1767,7 @@
     const g = GIFTS_DATA.find(x => x.id === id);
     const myRole = userProfile ? userProfile.role : "";
     const myPts = getMyPoints();
-    if (!g || myPts < g.cost) return showToast("你的點數不足！");
+    if (!g || myPts < g.cost) return showToast(`⚠️ 你的點數不足！兌換需要 ${g.cost} 點（目前 ${myPts} 點）`, "error");
 
     if (confirm(`要使用「${myRole}」的 ${g.cost} 點兌換「${g.name}」嗎？`)) {
       const now = new Date();
@@ -1843,10 +1803,15 @@
     showToast("已重置家庭點數回 0 點");
   }
 
-  function showToast(msg) {
+  function showToast(msg, type = "default") {
     const el = document.getElementById("toast-msg");
-    el.textContent = msg; el.classList.add("show");
-    setTimeout(() => el.classList.remove("show"), 2200);
+    if (toastTimer) clearTimeout(toastTimer);
+    el.textContent = msg;
+    el.classList.toggle("error", type === "error");
+    el.classList.add("show");
+    toastTimer = setTimeout(() => {
+      el.classList.remove("show");
+    }, 2600);
   }
 </script>
 </body>
