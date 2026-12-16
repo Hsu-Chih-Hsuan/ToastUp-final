@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ToastUP 集點 APP</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg-cream: #F4F1EA;
+      --card-white: #FFFFFF;
+      --toast-brown: #56392d;
+      --toast-orange: #C45C33;
+      --text-muted: #8C7B6E;
+      --border-line: #EFECE6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #E5E0D8; display: flex; justify-content: center; min-height: 100vh; }
+    .app-container { width: 100%; max-width: 420px; min-height: 100vh; background-color: var(--bg-cream); color: var(--toast-brown); position: relative; overflow-x: hidden; padding: 24px 20px 40px; display: flex; flex-direction: column; }
+
+    /* ================= 開機畫面（保留原版 Logo 與彈跳動畫） ================= */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      max-width: 420px;
+      margin: 0 auto;
+      background-color: var(--bg-cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    #splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .splash-logo { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .splash-toast-svg { animation: toastPop 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .splash-logo span { font-size: 28px; font-weight: 800; color: var(--toast-brown); opacity: 0; animation: textFadeUp 0.45s ease-out 0.25s forwards; }
+
+    @keyframes toastPop {
+      0% { opacity: 0; transform: translateY(36px) scale(0.9); }
+      55% { opacity: 1; transform: translateY(-10px) scale(1.05) rotate(-3deg); }
+      80% { transform: translateY(2px) scale(0.99) rotate(1deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    }
+    @keyframes textFadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================= 完成任務：夾吐司片過場動畫 ================= */
+    #reward-overlay {
+      position: fixed;
+      inset: 0;
+      max-width: 420px;
+      margin: 0 auto;
+      background: rgba(244, 241, 234, 0.92);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 950;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    #reward-overlay.show { opacity: 1; visibility: visible; }
+    .reward-toast-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+    .reward-toast-svg { transform: translateY(30px) scale(0.8); opacity: 0; }
+    #reward-overlay.show .reward-toast-svg { animation: pickToastSlice 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .reward-pts-badge { margin-top: 14px; font-size: 26px; font-weight: 800; color: var(--toast-orange); opacity: 0; transform: translateY(10px); }
+    #reward-overlay.show .reward-pts-badge { animation: rewardTextPop 0.95s ease-out 0.2s forwards; }
+    .reward-sub-text { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--toast-brown); opacity: 0; }
+    #reward-overlay.show .reward-sub-text { animation: rewardTextPop 0.95s ease-out 0.3s forwards; }
+
+    @keyframes pickToastSlice {
+      0% { opacity: 0; transform: translateY(35px) scale(0.8) rotate(0deg); }
+      35% { opacity: 1; transform: translateY(-16px) scale(1.12) rotate(-6deg); }
+      65% { opacity: 1; transform: translateY(-8px) scale(1.06) rotate(4deg); }
+      100% { opacity: 1; transform: translateY(-12px) scale(1.08) rotate(0deg); }
+    }
+    @keyframes rewardTextPop {
+      0% { opacity: 0; transform: translateY(12px); }
+      35% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 1; transform: translateY(-4px); }
+    }
+
+    /* ================= 帳號綁定 / 登出彈窗 ================= */
+    #setup-modal {
+      position: fixed;
+      inset: 0;
+      max-width: 420px;
+      margin: 0 auto;
+      background: rgba(86, 57, 45, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 900;
+    }
+    #setup-modal.show { display: flex; }
+    .setup-box {
+      background: var(--card-white);
+      border-radius: 26px;
+      padding: 24px 20px;
+      width: 100%;
+      position: relative;
+      box-shadow: 0 12px 32px rgba(86, 57, 45, 0.18);
+      animation: fadeInUp 0.35s ease;
+    }
+    .setup-title { font-size: 18px; font-weight: 800; text-align: center; margin-bottom: 14px; }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #F4F1EA;
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+    .mode-tab {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mode-tab.active {
+      background: var(--card-white);
+      color: var(--toast-orange);
+      box-shadow: 0 2px 8px rgba(86, 57, 45, 0.08);
+    }
+    .input-group { margin-bottom: 16px; }
+    .input-label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--toast-brown); }
+    .code-display-row { display: flex; align-items: center; gap: 8px; }
+    .text-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1.5px solid #D8CFC4;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--toast-brown);
+      background: #FAF8F5;
+      outline: none;
+    }
+    .text-input.uppercase { text-transform: uppercase; letter-spacing: 1px; }
+    .text-input:focus { border-color: var(--toast-orange); background: #FFF; }
+    .text-input[readonly] { background: #FDF6F3; border-color: #E8C9BC; color: var(--toast-orange); }
+    .mini-action-btn {
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1.5px solid #D8CFC4;
+      background: #FFF;
+      color: var(--toast-brown);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mini-action-btn:active { background: #EFECE6; }
+    .code-hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .quick-chip {
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid #D8CFC4;
+      background: #FAF8F5;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .quick-chip:active { background: #EFECE6; color: var(--toast-brown); }
+
+    /* 目前登入資訊卡片（僅供檢視與登出） */
+    .current-account-card {
+      background: #FAF8F5;
+      border: 1.5px solid #E5DFD4;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .current-account-name {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--toast-brown);
+      margin-bottom: 6px;
+    }
+    .current-account-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .logout-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 99px;
+      border: 1.5px solid var(--toast-orange);
+      background: #FFF;
+      color: var(--toast-orange);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .logout-btn:active { background: #FDF6F3; }
+
+    /* ================= 頂部 Logo Header ================= */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding-top: 6px;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+    }
+    .header-icon { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .header:active .header-icon,
+    .header-icon.bounce { transform: translateY(-5px) rotate(-6deg) scale(1.08); }
+    .header-title { font-size: 18px; font-weight: 800; color: var(--toast-brown); }
+    .user-pill {
+      position: absolute;
+      right: 0;
+      background: #EAE3D9;
+      color: var(--toast-brown);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 99px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 112px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: #4CAF50; flex-shrink: 0; }
+    .sync-dot.offline { background: #A89F96; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view { display: none; flex-direction: column; flex: 1; }
+    .view.active { display: flex; animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .points-card {
+      background: var(--card-white);
+      border-radius: 22px;
+      padding: 22px 22px 18px;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(86, 57, 45, 0.05);
+      margin-bottom: 14px;
+    }
+    .points-label { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; margin-bottom: 6px; color: var(--text-muted); }
+    .points-value-row { display: flex; align-items: baseline; justify-content: center; gap: 4px; margin-bottom: 12px; }
+    .points-number {
+      font-size: 50px;
+      font-weight: 800;
+      color: var(--toast-orange);
+      line-height: 1;
+      display: inline-block;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .points-number.pop { transform: scale(1.18); }
+    .points-unit { font-size: 14px; font-weight: 700; color: var(--text-muted); }
+    .progress-bar-bg { width: 100%; height: 7px; background-color: #EFECE6; border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+    .progress-bar-fill { height: 100%; background-color: var(--toast-orange); border-radius: 99px; transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
+    .points-hint { font-size: 12px; color: var(--text-muted); }
+
+    /* ================= 家庭成員點數排行榜（統一奶油白吐司造型） ================= */
+    .family-board {
+      background: var(--card-white);
+      border-radius: 22px;
+      padding: 14px 16px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 20px rgba(86, 57, 45, 0.05);
+    }
+    .family-board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .family-code-tag {
+      background: #F4F1EA;
+      padding: 3px 9px;
+      border-radius: 99px;
+      color: var(--toast-brown);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .family-code-tag:active { background: #E5DFD4; }
+    .family-members-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    .toast-rank-item {
+      flex: 1 1 calc(25% - 10px);
+      min-width: 68px;
+      max-width: 84px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .toast-slice-wrap {
+      position: relative;
+      width: 60px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+    .toast-slice-svg {
+      width: 60px;
+      height: 58px;
+      filter: drop-shadow(0 3px 6px rgba(86, 57, 45, 0.08));
+    }
+    .toast-rank-badge {
+      position: absolute;
+      top: -2px;
+      left: -2px;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #EAE3D9;
+      color: var(--toast-brown);
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+    .toast-rank-badge.rank-1 {
+      background: #E9A83B;
+      color: #FFF;
+    }
+    .toast-rank-badge.rank-2 {
+      background: #B8AFA6;
+      color: #FFF;
+    }
+    .toast-rank-badge.rank-3 {
+      background: #C98A63;
+      color: #FFF;
+    }
+    .toast-slice-pts {
+      position: absolute;
+      top: 54%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--toast-brown);
+      line-height: 1;
+    }
+    .toast-rank-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--toast-brown);
+      max-width: 72px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast-rank-item.me .toast-rank-name {
+      color: var(--toast-orange);
+      font-weight: 800;
+    }
+
+    .grid-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; }
+    .menu-btn {
+      background: var(--card-white);
+      border: none;
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 124px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(86, 57, 45, 0.05);
+      color: var(--toast-brown);
+      transition: transform 0.15s ease;
+    }
+    .menu-btn:active { transform: scale(0.94); }
+    .menu-btn span { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+
+    .sub-card { background: var(--card-white); border-radius: 24px; padding: 22px 20px; flex: 1; display: flex; flex-direction: column; position: relative; box-shadow: 0 6px 20px rgba(86, 57, 45, 0.05); }
+    .close-btn { position: absolute; top: 18px; right: 18px; width: 32px; height: 32px; border: none; background: transparent; color: var(--toast-brown); font-size: 20px; cursor: pointer; }
+    .sub-title { text-align: center; font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+    .sub-subtitle { text-align: center; font-size: 11px; color: var(--text-muted); margin-bottom: 16px; }
+
+    .qr-box { width: 230px; min-height: 230px; margin: 0 auto 18px; border: 4px solid var(--toast-orange); border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; background: #FFFDFB; overflow: hidden; text-align: center; }
+    #qr-reader { width: 100%; border: none !important; }
+    #qr-reader__scan_region img { display: none; }
+    .scanned-info { padding: 16px; animation: fadeInUp 0.4s ease; }
+    .scanned-task-badge { background: #FDF1EC; color: var(--toast-orange); font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 99px; margin-bottom: 8px; display: inline-block; }
+    .scanned-task-name { font-size: 16px; font-weight: 800; color: var(--toast-brown); margin-bottom: 6px; line-height: 1.4; }
+    .scanned-task-meta { font-size: 12px; color: var(--text-muted); }
+
+    .participants-label { text-align: center; font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+    .participants-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 22px; }
+    .person-item { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; transition: transform 0.1s, opacity 0.2s; min-width: 56px; }
+    .person-item:active { transform: scale(0.92); }
+    .person-item.disabled { opacity: 0.35; cursor: not-allowed; }
+    .person-item.locked-me { cursor: default; }
+    .person-circle { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--toast-brown); display: flex; align-items: center; justify-content: center; background: #FFF; transition: all 0.2s; position: relative; }
+    .person-item.selected .person-circle { background: var(--toast-orange); border-color: var(--toast-orange); }
+    .person-item.selected svg { stroke: #FFF; }
+    .person-name { font-size: 11px; font-weight: 600; color: var(--text-muted); transition: color 0.2s; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .person-item.selected .person-name { color: var(--toast-orange); font-weight: 800; }
+
+    @keyframes pulse-btn {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(196, 92, 51, 0.4); }
+      70% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(196, 92, 51, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(196, 92, 51, 0); }
+    }
+    .claim-footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--border-line); }
+    .claim-btn { display: flex; align-items: center; gap: 8px; background: var(--toast-orange); color: #FFF; border: none; padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+    .claim-btn:not([disabled]) { animation: pulse-btn 2s infinite; }
+    .claim-btn:active:not([disabled]) { transform: scale(0.95); animation: none; }
+    .claim-btn:disabled { background: #D5CCC3; cursor: default; animation: none; }
+    .link-btn { background: none; border: none; color: var(--text-muted); font-size: 13px; text-decoration: underline; cursor: pointer; }
+
+    .history-list { display: flex; flex-direction: column; overflow-y: auto; max-height: 360px; }
+    .history-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-bottom: 1px dashed #E2DCD3; animation: fadeInUp 0.3s ease-out backwards; }
+    .history-title { font-size: 15px; font-weight: 700; margin-bottom: 5px; }
+    .history-meta { display: flex; gap: 10px; font-size: 11px; color: var(--text-muted); }
+    .history-pts { font-size: 15px; font-weight: 800; color: var(--toast-orange); }
+    .history-pts.minus { color: var(--text-muted); }
+
+    .shop-header-pts { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 13px; font-weight: 800; color: var(--toast-orange); margin-bottom: 12px; }
+    .category-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 14px; }
+    .cat-tab { min-width: 46px; height: 46px; border-radius: 14px; border: 1.5px solid #D8CFC4; background: #FFF; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
+    .cat-tab.active { background: var(--toast-orange); border-color: var(--toast-orange); color: #FFF; }
+    .gifts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; overflow-y: auto; max-height: 410px; }
+    .gift-card { background: #FAF8F5; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer; transition: transform 0.1s; animation: fadeInUp 0.3s ease backwards; }
+    .gift-card:active { transform: scale(0.94); }
+    .gift-emoji { font-size: 46px; margin: 10px 0 12px; transition: transform 0.3s; }
+    .gift-card:hover .gift-emoji { transform: translateY(-3px) scale(1.05); }
+    .gift-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .gift-cost { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 800; color: var(--toast-orange); }
+
+    .toast-msg { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--toast-brown); color: #FFF; padding: 10px 20px; border-radius: 99px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.3s ease; z-index: 1000; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .toast-msg.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- 1. 開機畫面（保留原版 Logo） -->
+  <div id="splash-screen">
+    <div class="splash-logo">
+      <svg class="splash-toast-svg" width="68" height="68" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" color="#56392d">
+        <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#56392d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path>
+        <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#56392d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      <span>ToastUP</span>
+    </div>
+  </div>
+
+  <!-- 2. 完成任務：夾吐司片過場遮罩 -->
+  <div id="reward-overlay">
+    <div class="reward-toast-wrap">
+      <svg class="reward-toast-svg" width="76" height="76" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" color="#56392d">
+        <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#56392d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+        <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#56392d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      <div class="reward-pts-badge" id="reward-overlay-pts">+10 pts</div>
+      <div class="reward-sub-text">吐司出爐！任務完成</div>
+    </div>
+  </div>
+
+  <!-- 3A. 帳號資訊與登出彈窗（不可隨意切換其他成員，僅提供登出） -->
+  <div id="account-modal" style="position:fixed; inset:0; max-width:420px; margin:0 auto; background:rgba(86,57,45,0.45); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; padding:20px; z-index:910;">
+    <div class="setup-box">
+      <button class="close-btn" onclick="closeAccountModal()">✕</button>
+      <div class="setup-title">目前登入帳號</div>
+      <div class="current-account-card">
+        <div class="current-account-name" id="modal-current-user">未登入</div>
+        <div class="current-account-meta">
+          <span>家庭代碼：<b style="color:var(--toast-brown);" id="modal-family-code">TOAST-0000</b></span>
+          <span class="family-code-tag" onclick="copyCurrentFamilyCode()">複製</span>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="logoutAccount()">
+        登出帳號
+      </button>
+    </div>
+  </div>
+
+  <!-- 3B. 首次登入 / 加入家庭彈窗 -->
+  <div id="setup-modal">
+    <div class="setup-box">
+      <button class="close-btn" id="setup-close-btn" style="display:none;" onclick="closeSetupModal()">✕</button>
+      <div class="setup-title">登入 / 建立家庭帳號</div>
+      <div class="mode-switch">
+        <button type="button" class="mode-tab active" id="tab-create" onclick="switchSetupMode('create')">建立新家庭</button>
+        <button type="button" class="mode-tab" id="tab-join" onclick="switchSetupMode('join')">加入現有家庭</button>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">你的名字或稱謂</label>
+        <input type="text" id="input-user-name" class="text-input" placeholder="例如：小明、媽媽、：）..." maxlength="10" />
+        <div class="quick-chips">
+          <span class="quick-chip" onclick="fillQuickName('爸爸')">爸爸</span>
+          <span class="quick-chip" onclick="fillQuickName('媽媽')">媽媽</span>
+          <span class="quick-chip" onclick="fillQuickName('哥哥')">哥哥</span>
+          <span class="quick-chip" onclick="fillQuickName('姐姐')">姐姐</span>
+          <span class="quick-chip" onclick="fillQuickName('弟弟')">弟弟</span>
+          <span class="quick-chip" onclick="fillQuickName('妹妹')">妹妹</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" id="code-field-label">系統已為你隨機產生專屬家庭代碼</label>
+        <div class="code-display-row">
+          <input type="text" id="input-family-code" class="text-input uppercase" readonly />
+          <button type="button" class="mini-action-btn" id="btn-regen-code" onclick="regenerateFamilyCode()">換一組</button>
+          <button type="button" class="mini-action-btn" id="btn-copy-code" onclick="copySetupCode()">複製</button>
+        </div>
+        <div class="code-hint" id="code-field-hint">
+          將這組代碼分享給其他家人，他們點選「加入現有家庭」並輸入相同代碼，就能即時同步彼此點數！
+        </div>
+      </div>
+
+      <button class="claim-btn" style="width:100%; justify-content:center;" onclick="saveUserBinding()">
+        登入並開始使用
+      </button>
+    </div>
+  </div>
+
+  <!-- 頂部 Logo Header -->
+  <header class="header" onclick="popHeaderToast()">
+    <svg class="header-icon" id="header-toast-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" color="#56392d">
+      <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#56392d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+      <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#56392d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+    </svg>
+    <div class="header-title">ToastUP</div>
+    <div class="user-pill" onclick="event.stopPropagation(); openAccountModal();" title="檢視帳號或登出">
+      <span class="sync-dot" id="sync-dot"></span>
+      <span id="current-user-label">未登入</span>
+    </div>
+  </header>
+
+  <!-- 主畫面 -->
+  <section id="view-home" class="view active">
+    <div class="points-card">
+      <div class="points-label" id="home-points-label">MY TOAST POINTS</div>
+      <div class="points-value-row">
+        <span class="points-number" id="home-points">0</span>
+        <span class="points-unit">pts</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="home-progress" style="width: 0%;"></div>
+      </div>
+      <div class="points-hint" id="home-hint">再集 150 點，兌換下一份獎勵！</div>
+    </div>
+
+    <!-- 家庭成員點數排行榜（統一奶油白吐司造型 Icon） -->
+    <div class="family-board">
+      <div class="family-board-header">
+        <span>🏆 家庭吐司排行榜</span>
+        <span class="family-code-tag" id="board-family-code" onclick="copyCurrentFamilyCode()" title="點擊複製家庭代碼">
+          <span id="board-code-text">TOAST-0000</span> 📋
+        </span>
+      </div>
+      <div class="family-members-grid" id="family-members-grid"></div>
+    </div>
+
+    <div class="grid-menu">
+      <button class="menu-btn" onclick="openCameraScanner()">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="1.8">
+          <circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+        </svg>
+        <span>掃描卡片</span>
+      </button>
+      <button class="menu-btn" onclick="switchView('view-history')">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="1.8" stroke-linecap="round">
+          <rect x="5" y="4" width="14" height="16" rx="2"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/>
+        </svg>
+        <span>所有紀錄</span>
+      </button>
+      <button class="menu-btn" onclick="switchView('view-shop')">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
+        </svg>
+        <span>兌換禮物</span>
+      </button>
+      <button class="menu-btn" onclick="switchView('view-settings')">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>帳號與設定</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 任務集點頁面 -->
+  <section id="view-scan" class="view">
+    <div class="sub-card">
+      <button class="close-btn" onclick="closeScanView()">✕</button>
+      <div class="sub-title">任務集點</div>
+      <div class="sub-subtitle" id="scan-subtitle">將卡片上的 QRCODE 對準框內</div>
+
+      <div class="qr-box">
+        <div id="qr-reader"></div>
+        <div class="scanned-info" id="scanned-info" style="display:none;">
+          <div class="scanned-task-badge" id="scan-badge">✅ 已讀取任務卡片</div>
+          <div class="scanned-task-name" id="scan-task-title">整理客廳與茶几</div>
+          <div class="scanned-task-meta" id="scan-task-meta">30 分鐘 · 2 人任務</div>
+        </div>
+      </div>
+
+      <div class="participants-label" id="participants-label">誰參與了這次任務</div>
+      <div class="participants-row" id="participants-row"></div>
+
+      <div class="claim-footer">
+        <button class="claim-btn" id="btn-claim" onclick="claimTaskPoints()" disabled>
+          <span>✓</span>
+          <span id="claim-btn-text">請先掃描卡片</span>
+        </button>
+        <button class="link-btn" onclick="closeScanView(); switchView('view-history');">查看紀錄</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 所有紀錄頁面 -->
+  <section id="view-history" class="view">
+    <div class="points-card" style="padding: 20px; margin-bottom: 14px;">
+      <div class="points-label" id="history-points-label">MY TOAST POINTS</div>
+      <div class="points-value-row" style="margin-bottom: 0;">
+        <span class="points-number" id="history-points" style="font-size: 44px;">0</span>
+        <span class="points-unit">pts</span>
+      </div>
+    </div>
+    <div class="sub-card">
+      <button class="close-btn" onclick="switchView('view-home')">✕</button>
+      <div class="sub-title" style="margin-bottom: 14px;">家庭共同紀錄</div>
+      <div class="history-list" id="history-list"></div>
+    </div>
+  </section>
+
+  <!-- 兌換禮物頁面 -->
+  <section id="view-shop" class="view">
+    <div class="sub-card">
+      <button class="close-btn" onclick="switchView('view-home')">✕</button>
+      <div class="sub-title">兌換禮物</div>
+      <div class="shop-header-pts">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <span id="shop-points">0</span>
+      </div>
+      <div class="category-tabs">
+        <button class="cat-tab active" onclick="filterGifts('all', this)">👕</button>
+        <button class="cat-tab" onclick="filterGifts('drink', this)">☕</button>
+        <button class="cat-tab" onclick="filterGifts('life', this)">🛍️</button>
+        <button class="cat-tab" onclick="filterGifts('travel', this)">✈️</button>
+        <button class="cat-tab" onclick="filterGifts('food', this)">🍷</button>
+      </div>
+      <div class="gifts-grid" id="gifts-grid"></div>
+    </div>
+  </section>
+
+  <!-- 系統設定頁面 -->
+  <section id="view-settings" class="view">
+    <div class="sub-card">
+      <button class="close-btn" onclick="switchView('view-home')">✕</button>
+      <div class="sub-title" style="margin-bottom: 14px;">帳號與測試</div>
+      <p id="firebase-status-text" style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px;">
+        狀態檢查中...
+      </p>
+      <button class="menu-btn" style="min-height: 46px; width: 100%; border: 1.5px solid var(--toast-orange); margin-bottom: 14px;" onclick="logoutAccount()">
+        <span style="color:var(--toast-orange);">登出目前帳號</span>
+      </button>
+      <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="simulateQRResult('?p=2&slot=morning&t=30&pts=10&id=' + Date.now())">
+        ☀️ 模擬掃描：早2（10點）
+      </button>
+      <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="simulateQRResult('?p=3&slot=noon&t=30&pts=15&id=' + Date.now())">
+        🌤️ 模擬掃描：午3（15點）
+      </button>
+      <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 14px;" onclick="simulateQRResult('?p=4&slot=night&t=30&pts=20&id=' + Date.now())">
+        🌙 模擬掃描：晚4（20點）
+      </button>
+      <button class="menu-btn" style="min-height: 44px; width: 100%; border: 1.5px solid #D8CFC4;" onclick="resetAllData()">
+        <span>清空目前家庭所有成員與紀錄</span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<div class="toast-msg" id="toast-msg">提示訊息</div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAr19uQmHkDzF74gHfPoYhsy80IJxwkW0Q",
+    authDomain: "toastup-2d8a1.firebaseapp.com",
+    databaseURL: "https://toastup-2d8a1-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "toastup-2d8a1",
+    storageBucket: "toastup-2d8a1.firebasestorage.app",
+    messagingSenderId: "1040193819618",
+    appId: "1:1040193819618:web:c21e091bf1a3e0ca2bdfbb",
+    measurementId: "G-VKJXPYG1RX"
+  };
+
+  let db = null;
+  let isCloudConnected = false;
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    isCloudConnected = true;
+  } catch (e) {
+    console.error("Firebase 初始化失敗:", e);
+  }
+
+  const TOAST_MINI_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+
+  const TASK_MAP = {
+    morning: { 2: "整理客廳與茶几", 3: "一起準備豐盛早餐", 4: "晨間客廳大掃除" },
+    noon:    { 2: "下午茶點準備點心", 3: "午後運動伸展", 4: "收衣服、整理房間" },
+    night:   { 2: "收拾餐桌與洗碗合作", 3: "垃圾分類與整理", 4: "桌遊與故事時間" }
+  };
+  const SLOT_LABELS = { morning: "早安時段", noon: "午後時段", night: "晚間時段" };
+  const GIFTS_DATA = [
+    { id: 1, cat: "all", emoji: "👕", name: "純棉素色 T 恤", cost: 150 },
+    { id: 2, cat: "all", emoji: "👔", name: "休閒 Polo 衫", cost: 200 },
+    { id: 3, cat: "drink", emoji: "☕", name: "手沖精品咖啡券", cost: 50 },
+    { id: 4, cat: "life", emoji: "🛍️", name: "免做家事特權券", cost: 80 }
+  ];
+
+  const USER_PROFILE_KEY = "toastup_user_profile_v3";
+  const LOCAL_FALLBACK_KEY = "toastup_group_local_v3";
+
+  let userProfile = JSON.parse(localStorage.getItem(USER_PROFILE_KEY)) || null;
+  let currentSetupMode = "create";
+
+  let familyData = {
+    members: {},
+    claimedIds: [],
+    history: []
+  };
+
+  let familyRef = null;
+  let html5QrCode = null;
+  let currentPendingTask = null;
+
+  window.addEventListener("DOMContentLoaded", () => {
+    setTimeout(() => document.getElementById("splash-screen").classList.add("hidden"), 1300);
+
+    const syncDot = document.getElementById("sync-dot");
+    const statusText = document.getElementById("firebase-status-text");
+    if (isCloudConnected) {
+      syncDot.classList.remove("offline");
+      statusText.innerHTML = `🟢 <b>已連線至 Firebase 雲端</b>：輸入同一組家庭代碼的成員會自動同步顯示在首頁排行榜。`;
+    } else {
+      syncDot.classList.add("offline");
+      statusText.innerHTML = `⚪ <b>目前為單機模式</b>：請檢查網路連線狀態。`;
+    }
+
+    renderGifts("all");
+
+    if (!userProfile || !userProfile.role || !userProfile.familyCode) {
+      openSetupModal(false);
+    } else {
+      applyUserProfile();
+      connectToFamilyDatabase(userProfile.familyCode, userProfile.role);
+    }
+
+    if (window.location.search) {
+      parseScannedUrl(window.location.href);
+    }
+  });
+
+  // ================= 帳號檢視與登出邏輯（禁止隨意切換成員） =================
+  function openAccountModal() {
+    if (!userProfile || !userProfile.familyCode) {
+      return openSetupModal(false);
+    }
+    document.getElementById("modal-current-user").textContent = userProfile.role;
+    document.getElementById("modal-family-code").textContent = userProfile.familyCode;
+    document.getElementById("account-modal").style.display = "flex";
+  }
+
+  function closeAccountModal() {
+    document.getElementById("account-modal").style.display = "none";
+  }
+
+  function logoutAccount() {
+    if (!confirm(`確定要登出「${userProfile ? userProfile.role : ""}」嗎？`)) return;
+    if (familyRef) {
+      familyRef.off();
+      familyRef = null;
+    }
+    userProfile = null;
+    localStorage.removeItem(USER_PROFILE_KEY);
+    familyData = { members: {}, claimedIds: [], history: [] };
+    closeAccountModal();
+    document.getElementById("current-user-label").textContent = "未登入";
+    document.getElementById("input-user-name").value = "";
+    openSetupModal(false);
+    showToast("已登出帳號");
+  }
+
+  // ================= 隨機生成家庭代碼 ＋ 雙模式切換 =================
+  function generateRandomFamilyCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let suffix = "";
+    for (let i = 0; i < 4; i++) {
+      suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return `TOAST-${suffix}`;
+  }
+
+  function switchSetupMode(mode) {
+    currentSetupMode = mode;
+    document.getElementById("tab-create").classList.toggle("active", mode === "create");
+    document.getElementById("tab-join").classList.toggle("active", mode === "join");
+
+    const codeInput = document.getElementById("input-family-code");
+    const labelEl = document.getElementById("code-field-label");
+    const hintEl = document.getElementById("code-field-hint");
+    const regenBtn = document.getElementById("btn-regen-code");
+    const copyBtn = document.getElementById("btn-copy-code");
+
+    if (mode === "create") {
+      labelEl.textContent = "系統已為你隨機產生專屬家庭代碼";
+      codeInput.readOnly = true;
+      codeInput.value = generateRandomFamilyCode();
+      regenBtn.style.display = "inline-block";
+      copyBtn.style.display = "inline-block";
+      hintEl.textContent = "將這組代碼傳給其他家人，他們點選「加入現有家庭」並輸入相同代碼，就能即時同步點數！";
+    } else {
+      labelEl.textContent = "輸入家人分享給你的家庭代碼";
+      codeInput.readOnly = false;
+      codeInput.value = "";
+      codeInput.placeholder = "例如：TOAST-4829";
+      regenBtn.style.display = "none";
+      copyBtn.style.display = "none";
+      hintEl.textContent = "請向建立家庭的家人索取代碼，輸入相同代碼後即可加入同一個家庭看板。";
+    }
+  }
+
+  function regenerateFamilyCode() {
+    document.getElementById("input-family-code").value = generateRandomFamilyCode();
+  }
+
+  function copySetupCode() {
+    const code = document.getElementById("input-family-code").value;
+    if (!code) return;
+    copyTextToClipboard(code, `已複製代碼 ${code}，快傳給家人吧！`);
+  }
+
+  function copyCurrentFamilyCode() {
+    if (!userProfile || !userProfile.familyCode) return;
+    copyTextToClipboard(userProfile.familyCode, `已複製家庭代碼：${userProfile.familyCode}`);
+  }
+
+  function copyTextToClipboard(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function fallbackCopy(text, successMsg) {
+    const tmp = document.createElement("textarea");
+    tmp.value = text;
+    document.body.appendChild(tmp);
+    tmp.select();
+    document.execCommand("copy");
+    document.body.removeChild(tmp);
+    showToast(successMsg);
+  }
+
+  function fillQuickName(name) {
+    document.getElementById("input-user-name").value = name;
+  }
+
+  function openSetupModal(allowClose = false) {
+    document.getElementById("setup-close-btn").style.display = allowClose ? "block" : "none";
+    switchSetupMode("create");
+    document.getElementById("setup-modal").classList.add("show");
+  }
+
+  function closeSetupModal() {
+    document.getElementById("setup-modal").classList.remove("show");
+  }
+
+  function sanitizeName(raw) {
+    return raw.replace(/[.#$\[\]\/]/g, "").trim();
+  }
+
+  function saveUserBinding() {
+    const name = sanitizeName(document.getElementById("input-user-name").value);
+    const code = sanitizeName(document.getElementById("input-family-code").value).toUpperCase();
+
+    if (!name) return showToast("請先輸入你的名字或稱謂！");
+    if (!code) return showToast("請輸入家庭代碼！");
+
+    userProfile = { familyCode: code, role: name };
+    localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(userProfile));
+    closeSetupModal();
+
+    applyUserProfile();
+    connectToFamilyDatabase(code, name);
+    showToast(`✅ 已登入「${name}」（家庭：${code}）`);
+  }
+
+  function applyUserProfile() {
+    const role = userProfile ? userProfile.role : "未登入";
+    const code = userProfile ? userProfile.familyCode : "TOAST-0000";
+    document.getElementById("current-user-label").textContent = role;
+    document.getElementById("board-code-text").textContent = code;
+    document.getElementById("home-points-label").textContent = `${role} 的 TOAST POINTS`;
+    document.getElementById("history-points-label").textContent = `${role} 的 TOAST POINTS`;
+  }
+
+  // ================= 連接 Firebase 並動態註冊該成員 =================
+  function connectToFamilyDatabase(familyCode, myName) {
+    if (isCloudConnected && db) {
+      if (familyRef) familyRef.off();
+      familyRef = db.ref(`groups_v2/${familyCode}`);
+
+      familyRef.on("value", (snapshot) => {
+        const val = snapshot.val() || {};
+        const members = val.members || {};
+
+        if (myName && members[myName] === undefined) {
+          familyRef.child(`members/${myName}`).set(0);
+          members[myName] = 0;
+        }
+
+        familyData = {
+          members: members,
+          claimedIds: val.claimedIds ? Object.values(val.claimedIds) : [],
+          history: val.history ? Object.values(val.history).sort((a, b) => (b.ts || 0) - (a.ts || 0)) : []
+        };
+        refreshAllUI(false);
+      });
+    } else {
+      const saved = JSON.parse(localStorage.getItem(LOCAL_FALLBACK_KEY + "_" + familyCode));
+      if (saved) familyData = saved;
+      if (myName && familyData.members[myName] === undefined) {
+        familyData.members[myName] = 0;
+        saveFamilyDataToStorage();
+      }
+      refreshAllUI(false);
+    }
+  }
+
+  function saveFamilyDataToStorage() {
+    const code = userProfile ? userProfile.familyCode : "DEFAULT";
+    if (isCloudConnected && familyRef) {
+      familyRef.set(familyData);
+    } else {
+      localStorage.setItem(LOCAL_FALLBACK_KEY + "_" + code, JSON.stringify(familyData));
+    }
+  }
+
+  // 取得成員名單，並強制把「目前使用者本人」排在第一位
+  function getGroupMemberNames() {
+    const myRole = userProfile ? userProfile.role : "";
+    const names = Object.keys(familyData.members || {});
+    if (myRole && !names.includes(myRole)) {
+      names.unshift(myRole);
+    }
+    if (myRole) {
+      return [myRole, ...names.filter(n => n !== myRole)];
+    }
+    return names;
+  }
+
+  function getMyPoints() {
+    const role = userProfile ? userProfile.role : "";
+    return familyData.members[role] || 0;
+  }
+
+  function refreshAllUI(animate = false, fromPts = 0) {
+    updatePointsUI(animate, fromPts);
+    renderFamilyBoard();
+    renderHistory();
+  }
+
+  // 所有吐司一律使用統一的奶油白＋棕色烤邊造型
+  function buildToastSliceSvg() {
+    return `
+      <svg class="toast-slice-svg" viewBox="0 0 64 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M14 25C8 25 5 20.5 5 15.5C5 9.5 11.5 5 20 5H44C52.5 5 59 9.5 59 15.5C59 20.5 56 25 50 25V50C50 53.3137 47.3137 56 44 56H20C16.6863 56 14 53.3137 14 50V25Z"
+              fill="#FAF3E8" stroke="#8A624A" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M12 15.5C12 12.2 15.5 9.8 20.5 9.8" stroke="rgba(255,255,255,0.85)" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+    `;
+  }
+
+  // 家庭成員點數牆：依照點數由高到低排名，統一奶油白吐司造型
+  function renderFamilyBoard() {
+    const myRole = userProfile ? userProfile.role : "";
+    const memberNames = getGroupMemberNames();
+    const grid = document.getElementById("family-members-grid");
+
+    if (!memberNames.length) {
+      grid.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:6px;">尚無成員加入</div>`;
+      return;
+    }
+
+    const rankedMembers = memberNames
+      .map(name => ({ name, pts: familyData.members[name] || 0 }))
+      .sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        if (a.name === myRole) return -1;
+        if (b.name === myRole) return 1;
+        return 0;
+      });
+
+    grid.innerHTML = rankedMembers.map((item, idx) => {
+      const rank = idx + 1;
+      const isMe = item.name === myRole;
+      const badgeClass = rank <= 3 ? `rank-${rank}` : "";
+      return `
+        <div class="toast-rank-item ${isMe ? 'me' : ''}">
+          <div class="toast-slice-wrap">
+            ${buildToastSliceSvg()}
+            <span class="toast-rank-badge ${badgeClass}">${rank}</span>
+            <span class="toast-slice-pts">${item.pts}</span>
+          </div>
+          <div class="toast-rank-name">${isMe ? '我' : item.name}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function popHeaderToast() {
+    const icon = document.getElementById("header-toast-icon");
+    icon.classList.remove("bounce");
+    void icon.offsetWidth;
+    icon.classList.add("bounce");
+    setTimeout(() => icon.classList.remove("bounce"), 350);
+  }
+
+  // ================= 掃描與任務解析（我固定在前且鎖定必選） =================
+  function openCameraScanner() {
+    switchView("view-scan");
+    currentPendingTask = null;
+    const myRole = userProfile ? userProfile.role : "";
+    document.getElementById("scan-subtitle").textContent = "將卡片上的 QRCODE 對準框內";
+    document.getElementById("qr-reader").style.display = "block";
+    document.getElementById("scanned-info").style.display = "none";
+    document.getElementById("btn-claim").disabled = true;
+    document.getElementById("claim-btn-text").textContent = "等待掃描 QRCode...";
+    document.getElementById("participants-label").textContent = "誰參與了這次任務";
+    renderParticipants(myRole ? [myRole] : [], 1);
+
+    html5QrCode = new Html5Qrcode("qr-reader");
+    html5QrCode.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 170, height: 170 } },
+      (decodedText) => {
+        stopCamera();
+        parseScannedUrl(decodedText);
+      },
+      () => {}
+    ).catch(() => {
+      document.getElementById("scan-subtitle").textContent = "請允許相機權限或改用手機內建相機掃描";
+    });
+  }
+
+  function stopCamera() {
+    if (html5QrCode && html5QrCode.isScanning) {
+      html5QrCode.stop().catch(() => {});
+    }
+  }
+
+  function closeScanView() {
+    stopCamera();
+    switchView("view-home");
+  }
+
+  function parseScannedUrl(urlStr) {
+    switchView("view-scan");
+    document.getElementById("qr-reader").style.display = "none";
+    document.getElementById("scanned-info").style.display = "block";
+
+    let params;
+    try {
+      const urlObj = new URL(urlStr, window.location.origin);
+      params = urlObj.searchParams;
+    } catch (e) {
+      params = new URLSearchParams();
+    }
+
+    const rawP = parseInt(params.get("p")) || 2;
+    const p = Math.min(4, Math.max(2, rawP));
+    const rawSlot = (params.get("slot") || "morning").toLowerCase();
+    const slot = TASK_MAP[rawSlot] ? rawSlot : "morning";
+    const t = parseInt(params.get("t")) || 30;
+    const pts = parseInt(params.get("pts")) || (p * 5);
+    const task = params.get("task") || TASK_MAP[slot][p];
+    const slotName = SLOT_LABELS[slot] || "專屬任務";
+    const id = params.get("id") || `${slot}_${p}_${t}`;
+
+    const myRole = userProfile ? userProfile.role : "";
+    currentPendingTask = {
+      id, title: task, duration: t, peopleCount: p, pts,
+      selectedMembers: myRole ? [myRole] : []
+    };
+
+    document.getElementById("scan-subtitle").textContent = "掃描成功！請確認參與成員";
+    document.getElementById("scan-badge").textContent = `✅ ${slotName} · ${p}人任務`;
+    document.getElementById("scan-task-title").textContent = task;
+    document.getElementById("scan-task-meta").textContent = `專注時間 ${t} 分鐘 · 每位參與者 +${pts} 點`;
+    document.getElementById("participants-label").textContent = `誰參與了這次任務（最多選 ${p} 人）`;
+    renderParticipants(currentPendingTask.selectedMembers, p);
+
+    const btn = document.getElementById("btn-claim");
+    if (familyData.claimedIds.includes(id)) {
+      btn.disabled = true;
+      document.getElementById("claim-btn-text").textContent = "此卡片已被領取過";
+    } else {
+      btn.disabled = false;
+      document.getElementById("claim-btn-text").textContent = `完成任務 +${pts} 點`;
+    }
+  }
+
+  function simulateQRResult(query) {
+    parseScannedUrl(window.location.origin + query);
+  }
+
+  function renderParticipants(selectedList, maxCount) {
+    const myRole = userProfile ? userProfile.role : "";
+    if (myRole && !selectedList.includes(myRole)) {
+      selectedList.unshift(myRole);
+    }
+
+    const limit = maxCount || (currentPendingTask ? currentPendingTask.peopleCount : 1);
+    const isFull = selectedList.length >= limit;
+    const memberNames = getGroupMemberNames();
+    const row = document.getElementById("participants-row");
+    row.innerHTML = "";
+
+    memberNames.forEach(name => {
+      const isMe = name === myRole;
+      const isSelected = selectedList.includes(name);
+      const isLockedOther = !isSelected && isFull;
+      const div = document.createElement("div");
+      div.className = "person-item"
+        + (isSelected ? " selected" : "")
+        + (isLockedOther ? " disabled" : "")
+        + (isMe ? " locked-me" : "");
+
+      div.onclick = () => {
+        if (!currentPendingTask) return;
+
+        if (isMe) {
+          showToast("「我」為必選參與者！");
+          return;
+        }
+
+        const idx = currentPendingTask.selectedMembers.indexOf(name);
+        if (idx > -1) {
+          currentPendingTask.selectedMembers.splice(idx, 1);
+        } else {
+          if (currentPendingTask.selectedMembers.length < currentPendingTask.peopleCount) {
+            currentPendingTask.selectedMembers.push(name);
+          } else {
+            showToast(`此任務為 ${currentPendingTask.peopleCount} 人任務，最多只能選 ${currentPendingTask.peopleCount} 人！`);
+            return;
+          }
+        }
+        renderParticipants(currentPendingTask.selectedMembers, currentPendingTask.peopleCount);
+      };
+
+      div.innerHTML = `<div class="person-circle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.5-4 12.5-4 14 0"/></svg></div><span class="person-name">${isMe ? '我' : name}</span>`;
+      row.appendChild(div);
+    });
+  }
+
+  function claimTaskPoints() {
+    if (!currentPendingTask || familyData.claimedIds.includes(currentPendingTask.id)) return;
+    if (!currentPendingTask.selectedMembers.length) return showToast("請先登入你的帳號！");
+
+    const oldMyPts = getMyPoints();
+    const earnedPts = currentPendingTask.pts;
+    const now = new Date();
+    const dateStr = `${now.getMonth() + 1}/${now.getDate()} · ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    currentPendingTask.selectedMembers.forEach(memberName => {
+      familyData.members[memberName] = (familyData.members[memberName] || 0) + earnedPts;
+    });
+
+    familyData.claimedIds.push(currentPendingTask.id);
+    familyData.history.unshift({
+      title: currentPendingTask.title,
+      date: dateStr,
+      people: currentPendingTask.selectedMembers.join("、"),
+      pts: earnedPts,
+      ts: Date.now()
+    });
+
+    saveFamilyDataToStorage();
+    window.history.replaceState({}, document.title, window.location.pathname);
+
+    const btn = document.getElementById("btn-claim");
+    btn.disabled = true;
+
+    const overlay = document.getElementById("reward-overlay");
+    document.getElementById("reward-overlay-pts").textContent = `+${earnedPts} pts`;
+    overlay.classList.add("show");
+
+    setTimeout(() => {
+      overlay.classList.remove("show");
+      switchView("view-home");
+      renderFamilyBoard();
+      renderHistory();
+
+      document.getElementById("home-points").textContent = oldMyPts;
+      setTimeout(() => {
+        updatePointsUI(true, oldMyPts);
+        popHeaderToast();
+      }, 250);
+    }, 1350);
+  }
+
+  function updatePointsUI(animate = false, fromPts = 0) {
+    const pts = getMyPoints();
+    const homeEl = document.getElementById("home-points");
+    document.getElementById("history-points").textContent = pts;
+    document.getElementById("shop-points").textContent = pts;
+
+    if (animate && fromPts !== pts) {
+      homeEl.classList.add("pop");
+      setTimeout(() => homeEl.classList.remove("pop"), 550);
+
+      const duration = 1200;
+      const startTime = performance.now();
+      function step(now) {
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        homeEl.textContent = Math.round(fromPts + (pts - fromPts) * eased);
+        if (progress < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    } else {
+      homeEl.textContent = pts;
+    }
+
+    const goal = (Math.floor(pts / 150) + 1) * 150;
+    document.getElementById("home-progress").style.width = Math.min(100, Math.round(((pts % 150) / 150) * 100)) + "%";
+    document.getElementById("home-hint").textContent = `再集 ${goal - pts} 點，兌換下一份獎勵！`;
+  }
+
+  function switchView(id) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+
+  function renderHistory() {
+    const listEl = document.getElementById("history-list");
+    if (!familyData.history.length) {
+      listEl.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:13px; padding:36px 0;">目前尚無紀錄，快掃描任務卡片開始集點吧！</div>`;
+      return;
+    }
+    listEl.innerHTML = familyData.history.map((item, index) => `
+      <div class="history-item" style="animation-delay: ${index * 0.05}s">
+        <div><div class="history-title">${item.title}</div><div class="history-meta"><span>📅 ${item.date}</span><span>☺ ${item.people}</span></div></div>
+        <div class="history-pts ${item.pts < 0 ? 'minus' : ''}">${item.pts > 0 ? '+' + item.pts : item.pts} 點</div>
+      </div>
+    `).join("");
+  }
+
+  function filterGifts(cat, btn) {
+    document.querySelectorAll(".cat-tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderGifts(cat);
+  }
+
+  function renderGifts(cat) {
+    const list = cat === "all" ? GIFTS_DATA : GIFTS_DATA.filter(g => g.cat === cat);
+    document.getElementById("gifts-grid").innerHTML = list.map((g, index) => `
+      <div class="gift-card" onclick="redeemGift(${g.id})" style="animation-delay: ${index * 0.05}s">
+        <div class="gift-emoji">${g.emoji}</div>
+        <div class="gift-name">${g.name}</div>
+        <div class="gift-cost">${TOAST_MINI_SVG} ${g.cost} pts</div>
+      </div>
+    `).join("");
+  }
+
+  function redeemGift(id) {
+    const g = GIFTS_DATA.find(x => x.id === id);
+    const myRole = userProfile ? userProfile.role : "";
+    const myPts = getMyPoints();
+    if (!g || myPts < g.cost) return showToast("你的點數不足！");
+
+    if (confirm(`要使用「${myRole}」的 ${g.cost} 點兌換「${g.name}」嗎？`)) {
+      familyData.members[myRole] = myPts - g.cost;
+      familyData.history.unshift({
+        title: `兌換：${g.name}`,
+        date: "剛剛",
+        people: myRole,
+        pts: -g.cost,
+        ts: Date.now()
+      });
+      saveFamilyDataToStorage();
+      refreshAllUI(true, myPts);
+      showToast(`🎁 ${myRole} 已兌換「${g.name}」！`);
+    }
+  }
+
+  function resetAllData() {
+    if (!confirm("確定要清空這個家庭的所有點數與紀錄嗎？")) return;
+    const myRole = userProfile ? userProfile.role : "";
+    const resetMembers = {};
+    if (myRole) resetMembers[myRole] = 0;
+
+    familyData = {
+      members: resetMembers,
+      claimedIds: [],
+      history: []
+    };
+    saveFamilyDataToStorage();
+    refreshAllUI(false);
+    showToast("已重置家庭點數回 0 點");
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast-msg");
+    el.textContent = msg; el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 2200);
+  }
+</script>
+</body>
+</html>
