@@ -4,23 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ToastUP 集點 APP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
-      --bg-cream: #F4F1EA;
-      --card-white: #FFFFFF;
+      --bg-cream: #f4f2ea;
+      --butter-yellow: #f9d46d;
+      --toast-orange: #c26042;
       --toast-brown: #56392d;
-      --toast-orange: #C45C33;
+      --card-white: #FFFFFF;
+      --alert-red: #C43D2B;
       --text-muted: #8C7B6E;
-      --border-line: #EFECE6;
+      --border-line: #EAE5DC;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background-color: #E5E0D8; display: flex; justify-content: center; min-height: 100vh; }
     .app-container { width: 100%; max-width: 420px; min-height: 100vh; background-color: var(--bg-cream); color: var(--toast-brown); position: relative; overflow-x: hidden; padding: 24px 20px 40px; display: flex; flex-direction: column; }
 
-    /* ================= 開機畫面（保留原版 Logo 與彈跳動畫） ================= */
+    /* ================= 暖心互動開機畫面（不自動跳轉，右下角附「跳過」） ================= */
     #splash-screen {
       position: fixed;
       inset: 0;
@@ -31,24 +36,565 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      padding: 24px 20px;
       z-index: 999;
-      transition: opacity 0.55s ease, visibility 0.55s ease;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
     }
-    #splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-
-    .splash-logo { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-    .splash-toast-svg { animation: toastPop 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
-    .splash-logo span { font-size: 28px; font-weight: 800; color: var(--toast-brown); opacity: 0; animation: textFadeUp 0.45s ease-out 0.25s forwards; }
-
-    @keyframes toastPop {
-      0% { opacity: 0; transform: translateY(36px) scale(0.9); }
-      55% { opacity: 1; transform: translateY(-10px) scale(1.05) rotate(-3deg); }
-      80% { transform: translateY(2px) scale(0.99) rotate(1deg); }
-      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    #splash-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-14px);
     }
-    @keyframes textFadeUp {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
+
+    .splash-stage-wrap {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .splash-brand-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 2px;
+      min-height: 52px;
+    }
+    .splash-title {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: var(--toast-brown);
+      opacity: 0;
+      transform: translateY(12px) scale(0.92);
+    }
+    #splash-screen.playing .splash-title {
+      animation: brandTitleReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) 2.15s forwards;
+    }
+
+    .splash-scene-svg {
+      width: 310px;
+      height: 215px;
+      overflow: visible;
+      user-select: none;
+    }
+
+    /* 吐司機進場、下壓加熱、彈出後迅速退場（絕不擋住吐司落地） */
+    .toaster-assembly {
+      transform-origin: 160px 173px;
+      will-change: transform, opacity;
+      opacity: 0;
+    }
+    #splash-screen.playing .toaster-assembly {
+      animation: toasterFullCycle 1.12s cubic-bezier(0.22, 1, 0.36, 1) 0.02s forwards;
+    }
+
+    .toaster-lever {
+      will-change: transform;
+    }
+    #splash-screen.playing .toaster-lever {
+      animation: leverAction 0.54s cubic-bezier(0.22, 1, 0.36, 1) 0.24s forwards;
+    }
+
+    /* 加熱時吐司機槽口暖光與小熱氣 */
+    .slot-heat-glow {
+      opacity: 0;
+    }
+    #splash-screen.playing .slot-heat-glow {
+      animation: slotWarmPulse 0.46s ease-in-out 0.30s forwards;
+    }
+
+    .toaster-wisp {
+      opacity: 0;
+    }
+    #splash-screen.playing .toaster-wisp-1 { animation: wispRise 0.52s ease-out 0.34s forwards; }
+    #splash-screen.playing .toaster-wisp-2 { animation: wispRise 0.52s ease-out 0.42s forwards; }
+
+    /* 彈出瞬間的可愛小火花線條 */
+    .pop-spark {
+      opacity: 0;
+      transform-origin: 160px 104px;
+    }
+    #splash-screen.playing .pop-spark {
+      animation: popSparkBurst 0.36s ease-out 0.72s forwards;
+    }
+
+    /* 餐桌地平線 */
+    .table-ground-line {
+      stroke-dasharray: 240;
+      stroke-dashoffset: 240;
+      opacity: 0;
+    }
+    #splash-screen.playing .table-ground-line {
+      animation: drawTableLine 0.40s ease-out 0.02s forwards;
+    }
+
+    /* 第三幕：家人靠在一起的奶油黃暖光 */
+    .family-warm-glow {
+      transform-origin: 160px 136px;
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    #splash-screen.playing .family-warm-glow {
+      animation: warmGlowBloom 0.95s cubic-bezier(0.22, 1, 0.36, 1) 1.80s forwards;
+    }
+
+    /* 第三幕：三顆分散不重疊的愛心 */
+    .steam-heart-inner {
+      opacity: 0;
+    }
+    #splash-screen.playing .steam-heart-1 { animation: floatHeartLeft 1.9s ease-out 1.88s infinite; }
+    #splash-screen.playing .steam-heart-2 { animation: floatHeartCenter 2.05s ease-out 2.06s infinite; }
+    #splash-screen.playing .steam-heart-3 { animation: floatHeartRight 1.95s ease-out 2.24s infinite; }
+
+    /* 第二幕 & 第三幕：四塊吐司角色動畫（軟綿有彈性的擠壓回彈動畫） */
+    .toast-char-slot {
+      cursor: pointer;
+      will-change: transform, opacity;
+    }
+    .toast-char-inner {
+      transition: transform 0.2s;
+    }
+    .toast-char-inner.tapped {
+      animation: toastTapHop 0.65s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    /* 1. 厚片吐司（爸爸） */
+    .toast-dad-slot {
+      opacity: 0;
+      transform: translate3d(18px, 46px, 0) scale(0.82, 1.20);
+      transform-origin: 91px 172px;
+    }
+    #splash-screen.playing .toast-dad-slot {
+      animation: popAndSettleDad 1.18s linear 0.70s forwards;
+    }
+    #splash-screen.playing .toast-dad-sway {
+      transform-origin: 91px 172px;
+      animation: gentleSwayLeft 2.2s ease-in-out 1.95s infinite;
+    }
+
+    /* 2. 奶油吐司（媽媽） */
+    .toast-mom-slot {
+      opacity: 0;
+      transform: translate3d(6px, 46px, 0) scale(0.82, 1.20);
+      transform-origin: 141px 172px;
+    }
+    #splash-screen.playing .toast-mom-slot {
+      animation: popAndSettleMom 1.18s linear 0.76s forwards;
+    }
+    #splash-screen.playing .toast-mom-sway {
+      transform-origin: 141px 172px;
+      animation: gentleSwayRight 2.1s ease-in-out 2.00s infinite;
+    }
+
+    /* 3. 小方吐司（孩子） */
+    .toast-kid-slot {
+      opacity: 0;
+      transform: translate3d(-8px, 42px, 0) scale(0.80, 1.22);
+      transform-origin: 188px 172px;
+    }
+    #splash-screen.playing .toast-kid-slot {
+      animation: popAndSettleKid 1.18s linear 0.82s forwards;
+    }
+    #splash-screen.playing .toast-kid-sway {
+      transform-origin: 188px 172px;
+      animation: gentleSwayLeft 1.9s ease-in-out 2.05s infinite;
+    }
+
+    /* 4. 迷你圓吐司（長輩/毛孩） */
+    .toast-pet-slot {
+      opacity: 0;
+      transform: translate3d(-20px, 38px, 0) scale(0.80, 1.20);
+      transform-origin: 232px 172px;
+    }
+    #splash-screen.playing .toast-pet-slot {
+      animation: popAndSettlePet 1.18s linear 0.88s forwards;
+    }
+    #splash-screen.playing .toast-pet-sway {
+      transform-origin: 232px 172px;
+      animation: gentleSwayRight 2.0s ease-in-out 2.10s infinite;
+    }
+
+    /* 第四幕：簡潔可愛品牌標語（只有這行用圓圓字體 Fredoka） */
+    .splash-slogan-box {
+      text-align: center;
+      margin-top: 8px;
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    #splash-screen.playing .splash-slogan-box {
+      animation: sloganReveal 0.55s ease-out 2.28s forwards;
+    }
+    .splash-slogan-en {
+      font-family: "Fredoka", -apple-system, BlinkMacSystemFont, sans-serif;
+      display: inline-block;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      color: var(--toast-brown);
+      background: linear-gradient(180deg, transparent 56%, rgba(249, 212, 109, 0.78) 56%);
+      padding: 0 8px 2px;
+      border-radius: 6px;
+    }
+
+    .splash-footer-actions {
+      margin-top: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+    }
+    #splash-screen.playing .splash-footer-actions {
+      animation: fadeInSimple 0.45s ease-out 2.45s forwards;
+    }
+    .splash-enter-btn {
+      background: var(--toast-brown);
+      color: var(--bg-cream);
+      border: none;
+      border-radius: 99px;
+      padding: 11px 28px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(86, 57, 45, 0.16);
+      transition: transform 0.15s ease;
+    }
+    .splash-enter-btn:active { transform: scale(0.95); }
+
+    /* 右下角灰色小字底線「跳過」 */
+    .splash-skip-link {
+      position: absolute;
+      right: 22px;
+      bottom: 24px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      padding: 6px 8px;
+      z-index: 10;
+      opacity: 0.85;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+    .splash-skip-link:hover,
+    .splash-skip-link:active {
+      opacity: 1;
+      color: var(--toast-brown);
+    }
+
+    /* 點擊吐司冒出的奶油黃小愛心 */
+    .tap-butter-heart {
+      pointer-events: none;
+      animation: tapHeartRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 吐司機單一完整生命週期：進場 -> 下壓擠壓 -> 彈射伸展 -> 向下退場 */
+    @keyframes toasterFullCycle {
+      0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.92, 0.92); }
+      24% { opacity: 1; transform: translate3d(0, 0, 0) scale(1, 1); }
+      56% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.06, 0.88); }
+      68% { opacity: 1; transform: translate3d(0, -2px, 0) scale(0.96, 1.05); }
+      78% { opacity: 1; transform: translate3d(0, 0, 0) scale(1, 1); }
+      100% { opacity: 0; transform: translate3d(0, 22px, 0) scale(0.88, 0.88); pointer-events: none; }
+    }
+    @keyframes leverAction {
+      0% { transform: translate3d(0, 0, 0); }
+      38% { transform: translate3d(0, 20px, 0); }
+      76% { transform: translate3d(0, 20px, 0); }
+      100% { transform: translate3d(0, -3px, 0); }
+    }
+    @keyframes slotWarmPulse {
+      0% { opacity: 0; }
+      45% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+    @keyframes wispRise {
+      0% { opacity: 0; transform: translate3d(0, 4px, 0); }
+      45% { opacity: 0.8; transform: translate3d(0, -5px, 0); }
+      100% { opacity: 0; transform: translate3d(0, -14px, 0); }
+    }
+    @keyframes popSparkBurst {
+      0% { opacity: 0; transform: scale(0.6); }
+      45% { opacity: 1; transform: scale(1.08); }
+      100% { opacity: 0; transform: scale(1.2); }
+    }
+    @keyframes drawTableLine {
+      0% { opacity: 0; stroke-dashoffset: 240; }
+      100% { opacity: 1; stroke-dashoffset: 0; }
+    }
+
+    /* 四塊吐司：軟綿彈跳拋物線關鍵影格（起跳拉長 -> 落地軟綿壓扁 -> Q彈二次回彈 -> 果凍微晃） */
+    @keyframes popAndSettleDad {
+      0% {
+        opacity: 0;
+        transform: translate3d(18px, 46px, 0) scale(0.82, 1.20) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      14% {
+        opacity: 1;
+        transform: translate3d(6px, -28px, 0) scale(0.88, 1.14) rotate(-5deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      34% {
+        opacity: 1;
+        transform: translate3d(-6px, -56px, 0) scale(1.05, 0.95) rotate(-3deg);
+        animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
+      }
+      50% {
+        opacity: 1;
+        transform: translate3d(-8px, -4px, 0) scale(0.90, 1.12) rotate(2deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      58% {
+        opacity: 1;
+        transform: translate3d(-8px, 0px, 0) scale(1.24, 0.76) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      71% {
+        opacity: 1;
+        transform: translate3d(-3px, -15px, 0) scale(0.90, 1.12) rotate(-2deg);
+        animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
+      }
+      82% {
+        opacity: 1;
+        transform: translate3d(1px, 0px, 0) scale(1.13, 0.88) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      90% {
+        opacity: 1;
+        transform: translate3d(2px, -4px, 0) scale(0.96, 1.05) rotate(1deg);
+        animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+      }
+      96% {
+        opacity: 1;
+        transform: translate3d(2px, 0px, 0) scale(1.04, 0.96) rotate(0deg);
+        animation-timing-function: ease-out;
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(2px, 0px, 0) scale(1, 1) rotate(0deg);
+      }
+    }
+
+    @keyframes popAndSettleMom {
+      0% {
+        opacity: 0;
+        transform: translate3d(6px, 46px, 0) scale(0.82, 1.20) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      14% {
+        opacity: 1;
+        transform: translate3d(1px, -30px, 0) scale(0.88, 1.14) rotate(4deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      34% {
+        opacity: 1;
+        transform: translate3d(-3px, -59px, 0) scale(1.05, 0.95) rotate(2deg);
+        animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
+      }
+      50% {
+        opacity: 1;
+        transform: translate3d(-3px, -4px, 0) scale(0.90, 1.12) rotate(-2deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      58% {
+        opacity: 1;
+        transform: translate3d(-3px, 0px, 0) scale(1.23, 0.77) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      71% {
+        opacity: 1;
+        transform: translate3d(-1px, -16px, 0) scale(0.90, 1.12) rotate(2deg);
+        animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
+      }
+      82% {
+        opacity: 1;
+        transform: translate3d(0px, 0px, 0) scale(1.13, 0.88) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      90% {
+        opacity: 1;
+        transform: translate3d(0px, -4px, 0) scale(0.96, 1.05) rotate(-1deg);
+        animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+      }
+      96% {
+        opacity: 1;
+        transform: translate3d(0px, 0px, 0) scale(1.04, 0.96) rotate(0deg);
+        animation-timing-function: ease-out;
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0px, 0px, 0) scale(1, 1) rotate(0deg);
+      }
+    }
+
+    @keyframes popAndSettleKid {
+      0% {
+        opacity: 0;
+        transform: translate3d(-8px, 42px, 0) scale(0.80, 1.22) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      14% {
+        opacity: 1;
+        transform: translate3d(0px, -28px, 0) scale(0.87, 1.15) rotate(6deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      34% {
+        opacity: 1;
+        transform: translate3d(5px, -56px, 0) scale(1.05, 0.95) rotate(3deg);
+        animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
+      }
+      50% {
+        opacity: 1;
+        transform: translate3d(6px, -4px, 0) scale(0.89, 1.13) rotate(-3deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      58% {
+        opacity: 1;
+        transform: translate3d(6px, 0px, 0) scale(1.25, 0.75) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      71% {
+        opacity: 1;
+        transform: translate3d(2px, -17px, 0) scale(0.89, 1.13) rotate(2.5deg);
+        animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
+      }
+      82% {
+        opacity: 1;
+        transform: translate3d(-2px, 0px, 0) scale(1.14, 0.87) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      90% {
+        opacity: 1;
+        transform: translate3d(-3px, -5px, 0) scale(0.95, 1.06) rotate(-1.5deg);
+        animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+      }
+      96% {
+        opacity: 1;
+        transform: translate3d(-3px, 0px, 0) scale(1.04, 0.96) rotate(0deg);
+        animation-timing-function: ease-out;
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(-3px, 0px, 0) scale(1, 1) rotate(0deg);
+      }
+    }
+
+    @keyframes popAndSettlePet {
+      0% {
+        opacity: 0;
+        transform: translate3d(-20px, 38px, 0) scale(0.80, 1.20) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      14% {
+        opacity: 1;
+        transform: translate3d(-4px, -25px, 0) scale(0.88, 1.14) rotate(8deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      34% {
+        opacity: 1;
+        transform: translate3d(10px, -49px, 0) scale(1.05, 0.95) rotate(5deg);
+        animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
+      }
+      50% {
+        opacity: 1;
+        transform: translate3d(12px, -4px, 0) scale(0.90, 1.12) rotate(-3deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      58% {
+        opacity: 1;
+        transform: translate3d(12px, 0px, 0) scale(1.24, 0.76) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      71% {
+        opacity: 1;
+        transform: translate3d(3px, -14px, 0) scale(0.90, 1.12) rotate(2.5deg);
+        animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
+      }
+      82% {
+        opacity: 1;
+        transform: translate3d(-3px, 0px, 0) scale(1.13, 0.88) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      90% {
+        opacity: 1;
+        transform: translate3d(-5px, -4px, 0) scale(0.96, 1.05) rotate(-1.5deg);
+        animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+      }
+      96% {
+        opacity: 1;
+        transform: translate3d(-5px, 0px, 0) scale(1.04, 0.96) rotate(0deg);
+        animation-timing-function: ease-out;
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(-5px, 0px, 0) scale(1, 1) rotate(0deg);
+      }
+    }
+
+    @keyframes gentleSwayLeft {
+      0%, 100% { transform: rotate(0deg) scale(1, 1); }
+      50% { transform: rotate(-2deg) scale(1.022, 0.978); }
+    }
+    @keyframes gentleSwayRight {
+      0%, 100% { transform: rotate(0deg) scale(1, 1); }
+      50% { transform: rotate(2deg) scale(1.022, 0.978); }
+    }
+    @keyframes warmGlowBloom {
+      0% { opacity: 0; transform: scale(0.4); }
+      60% { opacity: 0.95; transform: scale(1.06); }
+      100% { opacity: 0.85; transform: scale(1); }
+    }
+
+    /* 三顆獨立軌跡的飄浮愛心（完全不重疊） */
+    @keyframes floatHeartLeft {
+      0% { opacity: 0; transform: translate3d(0px, 4px, 0) scale(0.55) rotate(-8deg); }
+      35% { opacity: 0.95; transform: translate3d(-6px, -10px, 0) scale(1) rotate(-4deg); }
+      100% { opacity: 0; transform: translate3d(-12px, -28px, 0) scale(0.85) rotate(-10deg); }
+    }
+    @keyframes floatHeartCenter {
+      0% { opacity: 0; transform: translate3d(0px, 4px, 0) scale(0.6); }
+      35% { opacity: 1; transform: translate3d(0px, -12px, 0) scale(1.05); }
+      100% { opacity: 0; transform: translate3d(0px, -32px, 0) scale(0.88); }
+    }
+    @keyframes floatHeartRight {
+      0% { opacity: 0; transform: translate3d(0px, 4px, 0) scale(0.55) rotate(8deg); }
+      35% { opacity: 0.95; transform: translate3d(6px, -10px, 0) scale(1) rotate(4deg); }
+      100% { opacity: 0; transform: translate3d(12px, -28px, 0) scale(0.85) rotate(10deg); }
+    }
+
+    @keyframes brandTitleReveal {
+      0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.92); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes sloganReveal {
+      0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes fadeInSimple {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes toastTapHop {
+      0% { transform: translate3d(0, 0, 0) scale(1, 1); }
+      20% { transform: translate3d(0, 0px, 0) scale(1.20, 0.80); }
+      48% { transform: translate3d(0, -24px, 0) scale(0.88, 1.15) rotate(-4deg); }
+      72% { transform: translate3d(0, 0px, 0) scale(1.15, 0.86) rotate(2deg); }
+      88% { transform: translate3d(0, -4px, 0) scale(0.97, 1.04) rotate(-1deg); }
+      100% { transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg); }
+    }
+    @keyframes tapHeartRise {
+      0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.5); }
+      30% { opacity: 1; transform: translate3d(0, -14px, 0) scale(1.15); }
+      100% { opacity: 0; transform: translate3d(0, -42px, 0) scale(0.9); }
     }
 
     /* ================= 完成任務：夾吐司片過場動畫 ================= */
@@ -57,7 +603,7 @@
       inset: 0;
       max-width: 420px;
       margin: 0 auto;
-      background: rgba(244, 241, 234, 0.92);
+      background: rgba(244, 242, 234, 0.92);
       backdrop-filter: blur(4px);
       display: flex;
       flex-direction: column;
@@ -72,9 +618,9 @@
     .reward-toast-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
     .reward-toast-svg { transform: translateY(30px) scale(0.8); opacity: 0; }
     #reward-overlay.show .reward-toast-svg { animation: pickToastSlice 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .reward-pts-badge { margin-top: 14px; font-size: 26px; font-weight: 800; color: var(--toast-orange); opacity: 0; transform: translateY(10px); }
+    .reward-pts-badge { margin-top: 14px; font-size: 28px; font-weight: 900; color: var(--toast-orange); opacity: 0; transform: translateY(10px); }
     #reward-overlay.show .reward-pts-badge { animation: rewardTextPop 0.95s ease-out 0.2s forwards; }
-    .reward-sub-text { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--toast-brown); opacity: 0; }
+    .reward-sub-text { margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--toast-brown); opacity: 0; }
     #reward-overlay.show .reward-sub-text { animation: rewardTextPop 0.95s ease-out 0.3s forwards; }
 
     @keyframes pickToastSlice {
@@ -113,11 +659,11 @@
       box-shadow: 0 12px 32px rgba(86, 57, 45, 0.18);
       animation: fadeInUp 0.35s ease;
     }
-    .setup-title { font-size: 18px; font-weight: 800; text-align: center; margin-bottom: 14px; }
+    .setup-title { font-size: 18px; font-weight: 900; text-align: center; margin-bottom: 14px; }
     .mode-switch {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      background: #F4F1EA;
+      background: var(--bg-cream);
       padding: 4px;
       border-radius: 14px;
       margin-bottom: 16px;
@@ -151,10 +697,23 @@
       color: var(--toast-brown);
       background: #FAF8F5;
       outline: none;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
     }
     .text-input.uppercase { text-transform: uppercase; letter-spacing: 1px; }
     .text-input:focus { border-color: var(--toast-orange); background: #FFF; }
     .text-input[readonly] { background: #FDF6F3; border-color: #E8C9BC; color: var(--toast-orange); }
+    .text-input.input-error {
+      border-color: var(--alert-red) !important;
+      background: #FFF5F4 !important;
+      color: var(--alert-red) !important;
+    }
+    @keyframes shakeInput {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake { animation: shakeInput 0.35s ease; }
+
     .mini-action-btn {
       padding: 11px 12px;
       border-radius: 14px;
@@ -196,89 +755,11 @@
       margin-bottom: 14px;
       text-align: center;
     }
-    .current-account-name-row {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      margin-bottom: 6px;
-      max-width: 100%;
-    }
     .current-account-name {
       font-size: 18px;
-      font-weight: 800;
+      font-weight: 900;
       color: var(--toast-brown);
-      margin-bottom: 0;
-    }
-    .edit-name-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      padding: 0;
-      flex-shrink: 0;
-      transition: color 0.15s ease, background 0.15s ease, transform 0.15s ease;
-    }
-    .edit-name-btn:hover {
-      color: var(--toast-brown);
-      background: #EFECE6;
-    }
-    .edit-name-btn:active {
-      transform: scale(0.92);
-      color: var(--toast-orange);
-    }
-    .rename-editor {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .rename-editor.show {
-      display: flex;
-    }
-    .rename-input-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .rename-input-row .text-input {
-      padding: 8px 12px;
-      font-size: 14px;
-      text-align: left;
-    }
-    .rename-save-btn {
-      padding: 8px 12px;
-      border-radius: 12px;
-      border: none;
-      background: var(--toast-orange);
-      color: #FFF;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .rename-save-btn:active {
-      transform: scale(0.95);
-    }
-    .rename-cancel-btn {
-      padding: 8px 10px;
-      border-radius: 12px;
-      border: 1.5px solid #D8CFC4;
-      background: #FFF;
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .rename-cancel-btn:active {
-      background: #EFECE6;
+      margin-bottom: 6px;
     }
     .current-account-meta {
       font-size: 12px;
@@ -318,7 +799,7 @@
     .header-icon { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
     .header:active .header-icon,
     .header-icon.bounce { transform: translateY(-5px) rotate(-6deg) scale(1.08); }
-    .header-title { font-size: 18px; font-weight: 800; color: var(--toast-brown); }
+    .header-title { font-size: 19px; font-weight: 900; color: var(--toast-brown); }
     .user-pill {
       position: absolute;
       right: 0;
@@ -369,18 +850,18 @@
     .points-value-row { display: flex; align-items: baseline; justify-content: center; gap: 4px; margin-bottom: 12px; }
     .points-number {
       font-size: 50px;
-      font-weight: 800;
+      font-weight: 900;
       color: var(--toast-orange);
       line-height: 1;
       display: inline-block;
       transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .points-number.pop { transform: scale(1.18); }
-    .points-unit { font-size: 14px; font-weight: 700; color: var(--text-muted); }
+    .points-unit { font-size: 14px; font-weight: 600; color: var(--text-muted); }
     .progress-bar-bg { width: 100%; height: 7px; background-color: #EFECE6; border-radius: 99px; overflow: hidden; }
     .progress-bar-fill { height: 100%; background-color: var(--toast-orange); border-radius: 99px; transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
 
-    /* ================= 家庭成員點數排行榜（統一奶油白吐司造型） ================= */
+    /* ================= 家庭成員點數排行榜 ================= */
     .family-board {
       background: var(--card-white);
       border-radius: 22px;
@@ -392,13 +873,13 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--text-muted);
       margin-bottom: 12px;
     }
     .family-code-tag {
-      background: #F4F1EA;
+      background: var(--bg-cream);
       padding: 3px 9px;
       border-radius: 99px;
       color: var(--toast-brown);
@@ -406,6 +887,7 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      font-size: 11px;
     }
     .family-code-tag:active { background: #E5DFD4; }
     .family-members-grid {
@@ -447,13 +929,13 @@
       background: #EAE3D9;
       color: var(--toast-brown);
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
       box-shadow: 0 2px 4px rgba(0,0,0,0.08);
     }
-    .toast-rank-badge.rank-1 { background: #E9A83B; color: #FFF; }
+    .toast-rank-badge.rank-1 { background: var(--butter-yellow); color: var(--toast-brown); }
     .toast-rank-badge.rank-2 { background: #B8AFA6; color: #FFF; }
     .toast-rank-badge.rank-3 { background: #C98A63; color: #FFF; }
     .toast-slice-pts {
@@ -461,8 +943,8 @@
       top: 54%;
       left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 14px;
+      font-weight: 900;
       color: var(--toast-brown);
       line-height: 1;
     }
@@ -477,7 +959,7 @@
     }
     .toast-rank-item.me .toast-rank-name {
       color: var(--toast-orange);
-      font-weight: 800;
+      font-weight: 900;
     }
 
     .grid-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; }
@@ -501,7 +983,7 @@
 
     .sub-card { background: var(--card-white); border-radius: 24px; padding: 22px 20px; flex: 1; display: flex; flex-direction: column; position: relative; box-shadow: 0 6px 20px rgba(86, 57, 45, 0.05); }
     .close-btn { position: absolute; top: 18px; right: 18px; width: 32px; height: 32px; border: none; background: transparent; color: var(--toast-brown); font-size: 20px; cursor: pointer; }
-    .sub-title { text-align: center; font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+    .sub-title { text-align: center; font-size: 18px; font-weight: 800; margin-bottom: 4px; }
     .sub-subtitle { text-align: center; font-size: 11px; color: var(--text-muted); margin-bottom: 16px; }
 
     .qr-box { width: 230px; min-height: 230px; margin: 0 auto 18px; border: 4px solid var(--toast-orange); border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; background: #FFFDFB; overflow: hidden; text-align: center; }
@@ -510,7 +992,7 @@
     .scanned-info { padding: 16px; animation: fadeInUp 0.4s ease; }
     .scanned-task-icon { font-size: 34px; margin-bottom: 6px; }
     .scanned-task-badge { background: #FDF1EC; color: var(--toast-orange); font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 99px; margin-bottom: 8px; display: inline-block; }
-    .scanned-task-name { font-size: 16px; font-weight: 800; color: var(--toast-brown); margin-bottom: 6px; line-height: 1.4; }
+    .scanned-task-name { font-size: 16px; font-weight: 900; color: var(--toast-brown); margin-bottom: 6px; line-height: 1.4; }
     .scanned-task-meta { font-size: 12px; color: var(--text-muted); }
 
     .participants-label { text-align: center; font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
@@ -524,11 +1006,13 @@
     .person-item.selected svg { stroke: #FFF; }
     .person-name { font-size: 11px; font-weight: 600; color: var(--text-muted); transition: color 0.2s; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .person-item.selected .person-name { color: var(--toast-orange); font-weight: 800; }
+    .person-sub-pts { font-size: 10px; color: var(--text-muted); margin-top: -4px; }
+    .person-item.selected .person-sub-pts { color: var(--toast-orange); font-weight: 700; }
 
     @keyframes pulse-btn {
-      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(196, 92, 51, 0.4); }
-      70% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(196, 92, 51, 0); }
-      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(196, 92, 51, 0); }
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(194, 96, 66, 0.4); }
+      70% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(194, 96, 66, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(194, 96, 66, 0); }
     }
     .claim-footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--border-line); }
     .claim-btn { display: flex; align-items: center; gap: 8px; background: var(--toast-orange); color: #FFF; border: none; padding: 11px 18px; border-radius: 99px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
@@ -539,10 +1023,9 @@
 
     .history-list { display: flex; flex-direction: column; overflow-y: auto; max-height: 360px; }
     .history-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-bottom: 1px dashed #E2DCD3; animation: fadeInUp 0.3s ease-out backwards; }
-    .history-category { font-size: 11px; font-weight: 700; color: var(--toast-orange); margin-bottom: 2px; }
     .history-title { font-size: 15px; font-weight: 700; margin-bottom: 5px; }
     .history-meta { display: flex; gap: 10px; font-size: 11px; color: var(--text-muted); }
-    .history-pts { font-size: 15px; font-weight: 800; color: var(--toast-orange); }
+    .history-pts { font-size: 15px; font-weight: 700; color: var(--toast-orange); }
     .history-pts.minus { color: var(--text-muted); }
 
     /* ================= 贈與點數頁面樣式 ================= */
@@ -554,10 +1037,29 @@
       background: #FDF1EC;
       color: var(--toast-orange);
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
       padding: 5px 14px;
       border-radius: 99px;
-      margin: 0 auto 16px;
+      margin: 0 auto 14px;
+    }
+    .transfer-balance-pill.empty {
+      background: #FFF0EE;
+      color: var(--alert-red);
+      border: 1px solid #F5C6C0;
+    }
+    .transfer-warning-box {
+      background: #FFF2F0;
+      border: 1.5px solid #F3B7AF;
+      color: var(--alert-red);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 8px;
+      line-height: 1.4;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     .transfer-section-divider {
       margin-top: 18px;
@@ -573,12 +1075,12 @@
       justify-content: space-between;
       align-items: center;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
       color: var(--toast-brown);
       margin-bottom: 6px;
     }
 
-    .shop-header-pts { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 13px; font-weight: 800; color: var(--toast-orange); margin-bottom: 12px; }
+    .shop-header-pts { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 14px; font-weight: 700; color: var(--toast-orange); margin-bottom: 12px; }
     .category-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 14px; }
     .cat-tab { min-width: 46px; height: 46px; border-radius: 14px; border: 1.5px solid #D8CFC4; background: #FFF; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
     .cat-tab.active { background: var(--toast-orange); border-color: var(--toast-orange); color: #FFF; }
@@ -588,24 +1090,194 @@
     .gift-emoji { font-size: 46px; margin: 10px 0 12px; transition: transform 0.3s; }
     .gift-card:hover .gift-emoji { transform: translateY(-3px) scale(1.05); }
     .gift-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-    .gift-cost { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 800; color: var(--toast-orange); }
+    .gift-cost { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 700; color: var(--toast-orange); }
 
-    .toast-msg { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--toast-brown); color: #FFF; padding: 10px 20px; border-radius: 99px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.3s ease; z-index: 1000; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    /* 頂部懸浮提示通知 */
+    .toast-msg {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-24px);
+      background: var(--toast-brown);
+      color: #FFF;
+      padding: 11px 18px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 1200;
+      max-width: min(380px, 90vw);
+      text-align: center;
+      line-height: 1.4;
+      box-shadow: 0 8px 22px rgba(86, 57, 45, 0.24);
+    }
+    .toast-msg.error {
+      background: var(--alert-red);
+      box-shadow: 0 8px 22px rgba(196, 61, 43, 0.34);
+    }
     .toast-msg.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
 
 <div class="app-container">
-  <!-- 1. 開機畫面（保留原版 Logo） -->
-  <div id="splash-screen">
-    <div class="splash-logo">
-      <svg class="splash-toast-svg" width="68" height="68" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" color="#56392d">
-        <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#56392d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path>
-        <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#56392d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path>
+  <!-- 1. 暖心互動開機畫面（停留不自動跳轉，右下角附「跳過」） -->
+  <div id="splash-screen" class="playing">
+    <div class="splash-stage-wrap">
+      <div class="splash-brand-header">
+        <div class="splash-title">ToastUP</div>
+      </div>
+
+      <!-- 吐司家族互動 SVG 舞台 -->
+      <svg class="splash-scene-svg" id="splash-scene-svg" viewBox="0 0 320 215" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="warmFamilyGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f9d46d" stop-opacity="0.72" />
+            <stop offset="55%" stop-color="#f9d46d" stop-opacity="0.28" />
+            <stop offset="82%" stop-color="#c26042" stop-opacity="0.10" />
+            <stop offset="100%" stop-color="#f4f2ea" stop-opacity="0" />
+          </radialGradient>
+          <!-- 裁剪吐司底部不低於餐桌線 y=172 -->
+          <clipPath id="aboveTableClip">
+            <rect x="0" y="0" width="320" height="172.5" />
+          </clipPath>
+        </defs>
+
+        <!-- 第三幕：家人靠在一起的奶油黃暖光 -->
+        <circle class="family-warm-glow" cx="160" cy="134" r="92" fill="url(#warmFamilyGlow)" />
+
+        <!-- 第三幕：三顆獨立定位、絕不重疊的愛心（外層 translate 定位，內層執行飄浮） -->
+        <g transform="translate(82, 76)">
+          <g class="steam-heart-inner steam-heart-1">
+            <path d="M8 14C8 14 1.5 9.6 1.5 5.2C1.5 3.1 3.1 1.5 5.1 1.5C6.4 1.5 7.5 2.2 8 3.2C8.5 2.2 9.6 1.5 10.9 1.5C12.9 1.5 14.5 3.1 14.5 5.2C14.5 9.6 8 14 8 14Z" fill="#f9d46d" stroke="#56392d" stroke-width="1.5" stroke-linejoin="round"/>
+          </g>
+        </g>
+        <g transform="translate(151, 52)">
+          <g class="steam-heart-inner steam-heart-2">
+            <path d="M9 16C9 16 1.5 11 1.5 5.8C1.5 3.4 3.4 1.5 5.7 1.5C7.1 1.5 8.4 2.3 9 3.5C9.6 2.3 10.9 1.5 12.3 1.5C14.6 1.5 16.5 3.4 16.5 5.8C16.5 11 9 16 9 16Z" fill="#c26042" stroke="#56392d" stroke-width="1.5" stroke-linejoin="round"/>
+          </g>
+        </g>
+        <g transform="translate(224, 74)">
+          <g class="steam-heart-inner steam-heart-3">
+            <path d="M7.5 13C7.5 13 1.5 9 1.5 4.8C1.5 2.9 3 1.5 4.8 1.5C6 1.5 7 2.1 7.5 3C8 2.1 9 1.5 10.2 1.5C12 1.5 13.5 2.9 13.5 4.8C13.5 9 7.5 13 7.5 13Z" fill="#f9d46d" stroke="#56392d" stroke-width="1.5" stroke-linejoin="round"/>
+          </g>
+        </g>
+
+        <!-- 第一幕：加熱小熱氣與彈出小火花 -->
+        <path class="toaster-wisp toaster-wisp-1" d="M138 106C135 101 141 96 138 91" stroke="#c26042" stroke-width="2" stroke-linecap="round" />
+        <path class="toaster-wisp toaster-wisp-2" d="M182 106C185 101 179 96 182 91" stroke="#56392d" stroke-width="2" stroke-linecap="round" />
+        <g class="pop-spark" stroke="#c26042" stroke-width="2.2" stroke-linecap="round">
+          <line x1="160" y1="88" x2="160" y2="96" />
+          <line x1="138" y1="92" x2="143" y2="99" />
+          <line x1="182" y1="92" x2="177" y2="99" />
+        </g>
+
+        <!-- 吐司機背面槽口 -->
+        <g class="toaster-assembly">
+          <rect x="86" y="114" width="148" height="14" rx="7" fill="#56392d" />
+          <rect class="slot-heat-glow" x="92" y="116" width="136" height="8" rx="4" fill="#f9d46d" />
+        </g>
+
+        <!-- 四塊可愛吐司家族（裁切於餐桌線上方，絕不穿幫） -->
+        <g clip-path="url(#aboveTableClip)">
+          <!-- 1. 厚片吐司（爸爸）：身形高大、深焦糖烤色 -->
+          <g class="toast-char-slot toast-dad-slot" onclick="bounceToastCharacter(this, 88, 92)">
+            <g class="toast-char-inner">
+              <g class="toast-dad-sway">
+                <path d="M72 126C65 126 62 120 62 114C62 106 69 101 79 101H103C113 101 120 106 120 114C120 120 117 126 110 126V165C110 169 107 172 103 172H79C75 172 72 169 72 165V126Z" fill="#c26042" stroke="#56392d" stroke-width="2.6" stroke-linejoin="round"/>
+                <path d="M76 124C71 124 68 120 68 115C68 109 73 106 81 106H101C109 106 114 109 114 115C114 120 111 124 106 124V163C106 165.5 104 167 101.5 167H80.5C78 167 76 165.5 76 163V124Z" fill="#FFFDF7" />
+                <circle cx="84" cy="133" r="2.3" fill="#56392d" />
+                <circle cx="98" cy="133" r="2.3" fill="#56392d" />
+                <path d="M88 138Q91 141.5 94 138" stroke="#56392d" stroke-width="2" stroke-linecap="round" />
+                <ellipse cx="79" cy="138" rx="3" ry="1.8" fill="#f9d46d" />
+                <ellipse cx="103" cy="138" rx="3" ry="1.8" fill="#f9d46d" />
+              </g>
+            </g>
+          </g>
+
+          <!-- 2. 奶油吐司（媽媽）：圓潤邊角 + 頭頂融化奶油塊 -->
+          <g class="toast-char-slot toast-mom-slot" onclick="bounceToastCharacter(this, 142, 96)">
+            <g class="toast-char-inner">
+              <g class="toast-mom-sway">
+                <path d="M123 130C117 130 114 125 114 119C114 112 120 107 129 107H153C162 107 168 112 168 119C168 125 165 130 159 130V165C159 169 156 172 152 172H130C126 172 123 169 123 165V130Z" fill="#c26042" stroke="#56392d" stroke-width="2.6" stroke-linejoin="round"/>
+                <path d="M127 128C122 128 120 124 120 119.5C120 114.5 124.5 111.5 131 111.5H151C157.5 111.5 162 114.5 162 119.5C162 124 160 128 155 128V163C155 165.5 153 167 150.5 167H131.5C129 167 127 165.5 127 163V128Z" fill="#FFFDF7" />
+                <path d="M132 105C132 102.8 133.8 101 136 101H146C148.2 101 150 102.8 150 105V110C150 112 148.5 113.5 146.5 113.5C145 113.5 144.2 112.2 143 112.2C141.8 112.2 141.2 114.8 139.5 114.8C137.8 114.8 137.2 112.5 135.8 112.5C133.8 112.5 132 111.2 132 109.2V105Z" fill="#f9d46d" stroke="#56392d" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M132 136Q134.5 133.5 137 136" stroke="#56392d" stroke-width="2" stroke-linecap="round" />
+                <path d="M145 136Q147.5 133.5 150 136" stroke="#56392d" stroke-width="2" stroke-linecap="round" />
+                <path d="M138.5 141Q141 144 143.5 141" stroke="#56392d" stroke-width="2" stroke-linecap="round" />
+                <ellipse cx="130" cy="140.5" rx="3" ry="1.8" fill="#f9d46d" />
+                <ellipse cx="152" cy="140.5" rx="3" ry="1.8" fill="#f9d46d" />
+              </g>
+            </g>
+          </g>
+
+          <!-- 3. 小方吐司（孩子）：小巧活力 -->
+          <g class="toast-char-slot toast-kid-slot" onclick="bounceToastCharacter(this, 190, 114)">
+            <g class="toast-char-inner">
+              <g class="toast-kid-sway">
+                <path d="M174 141C169.5 141 167 137.5 167 133C167 127.5 171.5 124 178 124H198C204.5 124 209 127.5 209 133C209 137.5 206.5 141 202 141V166C202 169.3 199.3 172 196 172H180C176.7 172 174 169.3 174 166V141Z" fill="#c26042" stroke="#56392d" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M177.5 139.5C174 139.5 172 136.8 172 133.5C172 129.8 175 128 179.5 128H196.5C201 128 204 129.8 204 133.5C204 136.8 202 139.5 198.5 139.5V164.5C201 166.5 197 167.5 195 167.5H181C179 167.5 177.5 166.5 177.5 164.5V139.5Z" fill="#FFFDF7" />
+                <circle cx="183" cy="147" r="2.1" fill="#56392d" />
+                <circle cx="193" cy="147" r="2.1" fill="#56392d" />
+                <path d="M185.5 151.5C185.5 153.8 190.5 153.8 190.5 151.5" fill="#c26042" stroke="#56392d" stroke-width="1.6" stroke-linecap="round" />
+                <ellipse cx="179" cy="151" rx="2.4" ry="1.4" fill="#f9d46d" />
+                <ellipse cx="197" cy="151" rx="2.4" ry="1.4" fill="#f9d46d" />
+              </g>
+            </g>
+          </g>
+
+          <!-- 4. 迷你圓吐司（長輩 / 毛孩）：矮胖可愛圓弧造型 -->
+          <g class="toast-char-slot toast-pet-slot" onclick="bounceToastCharacter(this, 232, 122)">
+            <g class="toast-char-inner">
+              <g class="toast-pet-sway">
+                <path d="M213 151C213 139 221 132 232 132C243 132 251 139 251 151V165C251 169 248 172 244 172H220C216 172 213 169 213 165V151Z" fill="#c26042" stroke="#56392d" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M217.5 151.5C217.5 142 223.5 136.5 232 136.5C240.5 136.5 246.5 142 246.5 151.5V164C246.5 166.2 244.8 167.5 242.5 167.5H221.5C219.2 167.5 217.5 166.2 217.5 164V151.5Z" fill="#FFFDF7" />
+                <path d="M224 152Q226 149.8 228 152" stroke="#56392d" stroke-width="1.9" stroke-linecap="round" />
+                <path d="M236 152Q238 149.8 240 152" stroke="#56392d" stroke-width="1.9" stroke-linecap="round" />
+                <path d="M229.5 156.5Q232 159 234.5 156.5" stroke="#56392d" stroke-width="1.8" stroke-linecap="round" />
+                <ellipse cx="223" cy="156" rx="2.4" ry="1.4" fill="#f9d46d" />
+                <ellipse cx="241" cy="156" rx="2.4" ry="1.4" fill="#f9d46d" />
+              </g>
+            </g>
+          </g>
+        </g>
+
+        <!-- 餐桌地平線 -->
+        <line class="table-ground-line" x1="42" y1="173" x2="278" y2="173" stroke="#56392d" stroke-width="2.5" stroke-linecap="round" />
+
+        <!-- 第一幕 & 第二幕：吐司機主體（彈出吐司後立即向下淡出，完全不擋住吐司落地） -->
+        <g class="toaster-assembly">
+          <rect x="96" y="172" width="18" height="7" rx="3.5" fill="#56392d" />
+          <rect x="206" y="172" width="18" height="7" rx="3.5" fill="#56392d" />
+          <rect x="80" y="118" width="160" height="56" rx="18" fill="#f4f2ea" stroke="#56392d" stroke-width="3" />
+          <rect x="94" y="130" width="132" height="8" rx="4" fill="#f9d46d" />
+          <circle cx="148" cy="152" r="2.2" fill="#56392d" />
+          <circle cx="172" cy="152" r="2.2" fill="#56392d" />
+          <path d="M155 155Q160 160 165 155" stroke="#56392d" stroke-width="2.2" stroke-linecap="round" />
+          <g class="toaster-lever">
+            <line x1="240" y1="130" x2="250" y2="130" stroke="#56392d" stroke-width="3" stroke-linecap="round" />
+            <rect x="246" y="124" width="14" height="12" rx="6" fill="#c26042" stroke="#56392d" stroke-width="2.4" />
+          </g>
+        </g>
+
+        <!-- 點擊吐司互動冒出的愛心層 -->
+        <g id="tap-hearts-layer"></g>
       </svg>
-      <span>ToastUP</span>
+
+      <!-- 第四幕：只保留品牌與 Slogan（只有這行用圓圓字體） -->
+      <div class="splash-slogan-box">
+        <div class="splash-slogan-en">Pop up a moment together.</div>
+      </div>
+
+      <div class="splash-footer-actions">
+        <button type="button" class="splash-enter-btn" onclick="dismissSplashScreen()">開始集點 ›</button>
+      </div>
     </div>
+
+    <!-- 右下角灰色小字底線「跳過」 -->
+    <button type="button" class="splash-skip-link" onclick="dismissSplashScreen()">跳過</button>
   </div>
 
   <!-- 2. 完成任務：夾吐司片過場遮罩 -->
@@ -661,7 +1333,7 @@
     </div>
   </div>
 
-  <!-- 頂部 Logo Header（點擊右側帳號膠囊 + ⚙️ 進入帳號與設定） -->
+  <!-- 頂部 Logo Header -->
   <header class="header" onclick="popHeaderToast()">
     <svg class="header-icon" id="header-toast-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" color="#56392d">
       <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#56392d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -691,7 +1363,7 @@
       </div>
     </div>
 
-    <!-- 家庭成員點數排行榜（統一奶油白吐司造型 Icon） -->
+    <!-- 家庭成員點數排行榜 -->
     <div class="family-board">
       <div class="family-board-header">
         <span>🏆 家庭吐司排行榜</span>
@@ -702,9 +1374,8 @@
       <div class="family-members-grid" id="family-members-grid"></div>
     </div>
 
-    <!-- 四大功能按鈕：左上兌換禮物、右上掃描卡片、左下贈與點數、右下所有紀錄 -->
+    <!-- 四大功能按鈕 -->
     <div class="grid-menu">
-      <!-- 左上：兌換禮物 -->
       <button class="menu-btn" onclick="switchView('view-shop')">
         <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
@@ -712,7 +1383,6 @@
         <span>兌換禮物</span>
       </button>
 
-      <!-- 右上：掃描卡片 -->
       <button class="menu-btn" onclick="openCameraScanner()">
         <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="1.8">
           <circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
@@ -720,7 +1390,6 @@
         <span>掃描卡片</span>
       </button>
 
-      <!-- 左下：贈與點數 -->
       <button class="menu-btn" onclick="openTransferView()">
         <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
@@ -728,7 +1397,6 @@
         <span>贈與點數</span>
       </button>
 
-      <!-- 右下：所有紀錄 -->
       <button class="menu-btn" onclick="switchView('view-history')">
         <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="1.8" stroke-linecap="round">
           <rect x="5" y="4" width="14" height="16" rx="2"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/>
@@ -745,8 +1413,8 @@
       <div class="sub-title">兌換禮物</div>
       <div class="shop-header-pts">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
-          <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
         </svg>
         <span id="shop-points">0</span>
       </div>
@@ -772,8 +1440,8 @@
         <div id="qr-reader"></div>
         <div class="scanned-info" id="scanned-info" style="display:none;">
           <div class="scanned-task-icon" id="scan-task-icon">🍞</div>
-          <div class="scanned-task-badge" id="scan-badge">標題：空間整理</div>
-          <div class="scanned-task-name" id="scan-task-title">任務內容：整理客廳與茶几</div>
+          <div class="scanned-task-badge" id="scan-badge">✅ 已讀取任務卡片</div>
+          <div class="scanned-task-name" id="scan-task-title">整理客廳與茶几</div>
           <div class="scanned-task-meta" id="scan-task-meta">10 分鐘 · 2 人任務</div>
         </div>
       </div>
@@ -797,18 +1465,21 @@
       <button class="close-btn" onclick="switchView('view-home')">✕</button>
       <div class="sub-title" style="margin-bottom: 12px;">贈與點數</div>
 
-      <div class="transfer-balance-pill">
+      <div class="transfer-balance-pill" id="transfer-balance-pill">
         <span>目前擁有點數：</span>
         <span id="transfer-my-points">0</span>
         <span>pts</span>
       </div>
 
-      <div class="participants-label">選擇要贈與的家庭成員</div>
-      <div class="participants-row" id="transfer-participants-row" style="margin-bottom: 16px;"></div>
+      <div class="input-group">
+        <label class="input-label" style="text-align: center; margin-bottom: 10px;">受贈對象</label>
+        <div class="participants-row" id="transfer-member-avatars" style="margin-bottom: 4px;"></div>
+      </div>
 
       <div class="input-group" style="margin-bottom: 14px;">
         <label class="input-label">贈與點數</label>
-        <input type="number" id="transfer-amount-input" class="text-input" placeholder="請輸入要贈與的點數" min="1" step="1" inputmode="numeric" />
+        <input type="number" id="transfer-amount-input" class="text-input" placeholder="請輸入要贈與的點數（正整數）" min="1" step="1" inputmode="numeric" oninput="validateTransferAmountLive()" />
+        <div id="transfer-warning-box" class="transfer-warning-box" style="display:none;"></div>
         <div class="quick-chips">
           <span class="quick-chip" onclick="setTransferAmount(10)">+10 點</span>
           <span class="quick-chip" onclick="setTransferAmount(20)">+20 點</span>
@@ -817,12 +1488,10 @@
         </div>
       </div>
 
-      <button class="claim-btn" style="width: 100%; justify-content: center;" onclick="submitGiftPoints()">
-        <span>🤝</span>
+      <button class="claim-btn" id="btn-submit-transfer" style="width: 100%; justify-content: center;" onclick="submitGiftPoints()">
         <span>確認贈與點數</span>
       </button>
 
-      <!-- 下方紀錄區：送出後自動新增一筆贈與明細 -->
       <div class="transfer-section-divider">
         <div class="transfer-records-header">
           <span>📋 近期贈與紀錄</span>
@@ -844,33 +1513,19 @@
     </div>
     <div class="sub-card">
       <button class="close-btn" onclick="switchView('view-home')">✕</button>
-      <div class="sub-title" style="margin-bottom: 14px;">所有紀錄</div>
+      <div class="sub-title" style="margin-bottom: 14px;">所有記錄</div>
       <div class="history-list" id="history-list"></div>
     </div>
   </section>
 
-  <!-- 帳號與系統設定頁面（點擊頂部右上角帳號膠囊 ⚙️ 進入） -->
+  <!-- 帳號與系統設定頁面 -->
   <section id="view-settings" class="view">
     <div class="sub-card">
       <button class="close-btn" onclick="switchView('view-home')">✕</button>
       <div class="sub-title" style="margin-bottom: 14px;">帳號與設定</div>
 
       <div class="current-account-card">
-        <div class="current-account-name-row" id="settings-name-display">
-          <span class="current-account-name" id="settings-current-user">未登入</span>
-          <button type="button" class="edit-name-btn" onclick="openInlineRename()" title="修改名字" aria-label="修改名字">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
-            </svg>
-          </button>
-        </div>
-        <div class="rename-editor" id="settings-name-editor">
-          <div class="rename-input-row">
-            <input type="text" id="input-rename-user" class="text-input" placeholder="輸入新名字" maxlength="10" onkeydown="handleRenameKeydown(event)" />
-            <button type="button" class="rename-save-btn" onclick="saveRenamedUser()">儲存</button>
-            <button type="button" class="rename-cancel-btn" onclick="closeInlineRename()">取消</button>
-          </div>
-        </div>
+        <div class="current-account-name" id="settings-current-user">未登入</div>
         <div class="current-account-meta">
           <span>家庭代碼：<b style="color:var(--toast-brown);" id="settings-family-code">TOAST-0000</b></span>
           <span class="family-code-tag" onclick="copyCurrentFamilyCode()">複製</span>
@@ -881,14 +1536,21 @@
         登出目前帳號
       </button>
 
+      <p id="firebase-status-text" style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px;">
+        狀態檢查中...
+      </p>
+
+      <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px; background: var(--butter-yellow); color: var(--toast-brown);" onclick="replaySplashAnimation()">
+        🍞 重播開場暖心動畫
+      </button>
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="simulateQRResult('?tid=1&p=2&t=10&pts=10&oid=' + Date.now())">
-        🧪 模擬掃描：空間整理（2人 · 10點）
+        🧪 模擬掃描：任務 #01（2人 · 10點）
       </button>
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="simulateQRResult('?tid=2&p=3&t=20&pts=24&oid=' + Date.now())">
-        🧪 模擬掃描：料理與生活（3人 · 24點）
+        🧪 模擬掃描：任務 #02（3人 · 24點）
       </button>
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 14px;" onclick="simulateQRResult('?tid=5&p=4&t=30&pts=45&oid=' + Date.now())">
-        🧪 模擬掃描：創意與探索（4人 · 45點）
+        🧪 模擬掃描：任務 #05（4人 · 45點）
       </button>
 
       <button class="menu-btn" style="min-height: 44px; width: 100%; border: 1.5px solid #D8CFC4; margin-top: auto;" onclick="resetAllData()">
@@ -922,18 +1584,20 @@
     console.error("Firebase 初始化失敗:", e);
   }
 
-  const TOAST_MINI_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#C45C33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+  const TOAST_MINI_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.00009 20V9C7.00009 9 3.00004 4 9.50009 4H17.0001C24.0002 4 20.0001 9 20.0001 9V18C20.0001 19.1046 19.1047 20 18.0001 20H7.00009Z" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7.00009 20H6.00009C4.89552 20 4.00009 19.1046 4.00009 18V9C4.00009 9 4.00543e-05 4 6.50009 4H10.0001" stroke="#c26042" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
 
-  // 任務編號 (tid) 對照表：對應 ESP32 端 task.id，確保熱感應紙與網頁顯示完全一致
   const TASKS_BY_ID = {
-    1: { title: "整理客廳與茶几", category: "空間整理" },
-    2: { title: "一起整理冰箱或準備點心", category: "料理與生活" },
-    3: { title: "一起講一個接龍故事", category: "陪伴與交流" },
-    4: { title: "全員一起做伸展操", category: "身體與戶外" },
-    5: { title: "用家裡現有物品做一個創作", category: "創意與探索" },
+    1: { title: "整理客廳與茶几", category: "任務 A", icon: "🧹" },
+    2: { title: "一起準備豐盛早餐", category: "任務 B", icon: "🍳" },
+    3: { title: "下午茶點準備點心", category: "任務 C", icon: "🍰" },
+    4: { title: "收拾餐桌與洗碗合作", category: "任務 D", icon: "🍽️" },
+    5: { title: "桌遊與故事時間", category: "任務 E", icon: "🎲" },
+    6: { title: "晨間客廳大掃除", category: "任務 F", icon: "✨" },
+    7: { title: "午後運動伸展", category: "任務 G", icon: "🧘" },
+    8: { title: "收衣服、整理房間", category: "任務 H", icon: "👕" },
+    9: { title: "垃圾分類與整理", category: "任務 I", icon: "♻️" }
   };
 
-  // 相容舊版 slot 參數的備用對照表
   const TASK_MAP = {
     morning: { 2: "整理客廳與茶几", 3: "一起準備豐盛早餐", 4: "晨間客廳大掃除" },
     noon:    { 2: "下午茶點準備點心", 3: "午後運動伸展", 4: "收衣服、整理房間" },
@@ -964,15 +1628,59 @@
   let html5QrCode = null;
   let currentPendingTask = null;
   let selectedTransferTarget = "";
+  let toastTimer = null;
+
+  // ================= 暖心互動開機動畫控制（不自動跳轉） =================
+  function dismissSplashScreen() {
+    const splash = document.getElementById("splash-screen");
+    if (splash) splash.classList.add("hidden");
+  }
+
+  function replaySplashAnimation() {
+    const splash = document.getElementById("splash-screen");
+    if (!splash) return;
+    splash.classList.remove("hidden", "playing");
+    void splash.offsetWidth;
+    splash.classList.add("playing");
+  }
+
+  function bounceToastCharacter(slotEl, x, y) {
+    const inner = slotEl.querySelector(".toast-char-inner");
+    if (inner) {
+      inner.classList.remove("tapped");
+      void inner.offsetWidth;
+      inner.classList.add("tapped");
+    }
+
+    const layer = document.getElementById("tap-hearts-layer");
+    if (layer) {
+      const svgNS = "http://www.w3.org/2000/svg";
+      const g = document.createElementNS(svgNS, "g");
+      g.setAttribute("transform", `translate(${x}, ${y})`);
+      const heartPath = document.createElementNS(svgNS, "path");
+      heartPath.setAttribute("class", "tap-butter-heart");
+      heartPath.setAttribute("d", "M8 14C8 14 1.5 9.6 1.5 5.2C1.5 3.1 3.1 1.5 5.1 1.5C6.4 1.5 7.5 2.2 8 3.2C8.5 2.2 9.6 1.5 10.9 1.5C12.9 1.5 14.5 3.1 14.5 5.2C14.5 9.6 8 14 8 14Z");
+      heartPath.setAttribute("fill", "#f9d46d");
+      heartPath.setAttribute("stroke", "#56392d");
+      heartPath.setAttribute("stroke-width", "1.6");
+      heartPath.setAttribute("stroke-linejoin", "round");
+      g.appendChild(heartPath);
+      layer.appendChild(g);
+      setTimeout(() => {
+        if (g.parentNode) g.parentNode.removeChild(g);
+      }, 900);
+    }
+  }
 
   window.addEventListener("DOMContentLoaded", () => {
-    setTimeout(() => document.getElementById("splash-screen").classList.add("hidden"), 1300);
-
     const syncDot = document.getElementById("sync-dot");
+    const statusText = document.getElementById("firebase-status-text");
     if (isCloudConnected) {
       syncDot.classList.remove("offline");
+      statusText.innerHTML = `🟢 <b>已連線至 Firebase 雲端</b>：輸入同一組家庭代碼的成員會自動同步顯示在首頁排行榜。`;
     } else {
       syncDot.classList.add("offline");
+      statusText.innerHTML = `⚪ <b>目前為單機模式</b>：請檢查網路連線狀態。`;
     }
 
     renderGifts("all");
@@ -989,106 +1697,15 @@
     }
   });
 
-  // ================= 帳號與設定頁面入口（點擊頂部右上角帳號膠囊 ⚙️） =================
+  // ================= 帳號與設定頁面入口 =================
   function openSettingsView() {
     if (!userProfile || !userProfile.familyCode) {
       return openSetupModal(false);
     }
     stopCamera();
-    closeInlineRename();
     document.getElementById("settings-current-user").textContent = userProfile.role;
     document.getElementById("settings-family-code").textContent = userProfile.familyCode;
     switchView("view-settings");
-  }
-
-  function openInlineRename() {
-    if (!userProfile || !userProfile.role) return;
-    document.getElementById("settings-name-display").style.display = "none";
-    const editor = document.getElementById("settings-name-editor");
-    editor.classList.add("show");
-    const input = document.getElementById("input-rename-user");
-    input.value = userProfile.role;
-    input.focus();
-    input.select();
-  }
-
-  function closeInlineRename() {
-    const display = document.getElementById("settings-name-display");
-    const editor = document.getElementById("settings-name-editor");
-    if (display) display.style.display = "inline-flex";
-    if (editor) editor.classList.remove("show");
-  }
-
-  function handleRenameKeydown(event) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      saveRenamedUser();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      closeInlineRename();
-    }
-  }
-
-  function saveRenamedUser() {
-    if (!userProfile || !userProfile.role) return showToast("請先登入你的帳號！");
-    const oldName = userProfile.role;
-    const newName = sanitizeName(document.getElementById("input-rename-user").value);
-
-    if (!newName) return showToast("請先輸入新的名字或稱謂！");
-    if (newName === oldName) {
-      closeInlineRename();
-      return;
-    }
-    if (familyData.members && familyData.members[newName] !== undefined) {
-      return showToast("家庭中已有相同名字的成員，請換一個名字！");
-    }
-
-    const currentPts = familyData.members[oldName] || 0;
-    delete familyData.members[oldName];
-    familyData.members[newName] = currentPts;
-
-    // 同步更新歷史紀錄中的舊名稱
-    familyData.history = (familyData.history || []).map(item => {
-      const updated = { ...item };
-      if (updated.type === "transfer") {
-        const fromName = updated.from === oldName ? newName : updated.from;
-        const toName = updated.to === oldName ? newName : updated.to;
-        updated.from = fromName;
-        updated.to = toName;
-        if (fromName && toName) {
-          updated.title = `贈與點數：${fromName} → ${toName}`;
-          updated.people = `${fromName} → ${toName}`;
-        }
-      } else if (updated.type === "redeem") {
-        if (updated.people === oldName) {
-          updated.people = newName;
-        }
-      } else if (updated.people) {
-        updated.people = updated.people
-          .split("、")
-          .map(p => (p === oldName ? newName : p))
-          .join("、");
-      }
-      return updated;
-    });
-
-    if (currentPendingTask && Array.isArray(currentPendingTask.selectedMembers)) {
-      currentPendingTask.selectedMembers = currentPendingTask.selectedMembers.map(
-        m => (m === oldName ? newName : m)
-      );
-    }
-    if (selectedTransferTarget === newName) {
-      selectedTransferTarget = "";
-    }
-
-    userProfile = { ...userProfile, role: newName };
-    localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(userProfile));
-
-    saveFamilyDataToStorage();
-    applyUserProfile();
-    refreshAllUI(false);
-    closeInlineRename();
-    showToast(`已將名字修改為「${newName}」`);
   }
 
   function logoutAccount() {
@@ -1098,9 +1715,9 @@
       familyRef = null;
     }
     userProfile = null;
+    selectedTransferTarget = "";
     localStorage.removeItem(USER_PROFILE_KEY);
     familyData = { members: {}, claimedIds: [], history: [] };
-    selectedTransferTarget = "";
     document.getElementById("current-user-label").textContent = "未登入";
     document.getElementById("input-user-name").value = "";
     switchView("view-home");
@@ -1202,8 +1819,8 @@
     const name = sanitizeName(document.getElementById("input-user-name").value);
     const code = sanitizeName(document.getElementById("input-family-code").value).toUpperCase();
 
-    if (!name) return showToast("請先輸入你的名字或稱謂！");
-    if (!code) return showToast("請輸入家庭代碼！");
+    if (!name) return showToast("請先輸入你的名字或稱謂！", "error");
+    if (!code) return showToast("請輸入家庭代碼！", "error");
 
     userProfile = { familyCode: code, role: name };
     localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(userProfile));
@@ -1234,11 +1851,10 @@
       familyRef.on("value", (snapshot) => {
         const val = snapshot.val() || {};
         const members = val.members || {};
-        const activeName = (userProfile && userProfile.role) ? userProfile.role : myName;
 
-        if (activeName && members[activeName] === undefined) {
-          familyRef.child(`members/${activeName}`).set(0);
-          members[activeName] = 0;
+        if (myName && members[myName] === undefined) {
+          familyRef.child(`members/${myName}`).set(0);
+          members[myName] = 0;
         }
 
         familyData = {
@@ -1297,15 +1913,16 @@
     updatePointsUI(animate, fromPts);
     renderFamilyBoard();
     renderHistory();
-    renderTransferMembers();
+    renderTransferMemberAvatars();
     renderTransferHistory();
+    updateTransferBalanceState();
   }
 
   function buildToastSliceSvg() {
     return `
       <svg class="toast-slice-svg" viewBox="0 0 64 62" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M14 25C8 25 5 20.5 5 15.5C5 9.5 11.5 5 20 5H44C52.5 5 59 9.5 59 15.5C59 20.5 56 25 50 25V50C50 53.3137 47.3137 56 44 56H20C16.6863 56 14 53.3137 14 50V25Z"
-              fill="#FAF3E8" stroke="#8A624A" stroke-width="3.2" stroke-linejoin="round"/>
+              fill="#FAF3E8" stroke="#56392d" stroke-width="3.2" stroke-linejoin="round"/>
         <path d="M12 15.5C12 12.2 15.5 9.8 20.5 9.8" stroke="rgba(255,255,255,0.85)" stroke-width="2.2" stroke-linecap="round"/>
       </svg>
     `;
@@ -1355,7 +1972,7 @@
     setTimeout(() => icon.classList.remove("bounce"), 350);
   }
 
-  // ================= 掃描與任務解析（對接 tid / p / t / pts / oid） =================
+  // ================= 掃描與任務解析 =================
   function openCameraScanner() {
     switchView("view-scan");
     currentPendingTask = null;
@@ -1417,28 +2034,29 @@
 
     const rawTid = params.get("tid");
     const tidNum = rawTid ? parseInt(rawTid, 10) : NaN;
-    let taskCategory = "";
     let taskTitle = "";
     let taskIcon = "🍞";
+    let badgeText = "";
 
     if (!isNaN(tidNum) && tidNum > 0) {
       const taskMeta = TASKS_BY_ID[tidNum];
+      const paddedTid = String(tidNum).padStart(2, "0");
       if (taskMeta) {
-        taskCategory = params.get("cat") || params.get("category") || taskMeta.category;
         taskTitle = params.get("task") || taskMeta.title;
-        taskIcon = taskMeta.icon || "🍞";
+        taskIcon = taskMeta.icon;
+        badgeText = `✅ 任務 #${paddedTid}（${taskMeta.category}） · ${p}人任務`;
       } else {
-        taskCategory = params.get("cat") || params.get("category") || "家庭任務";
-        taskTitle = params.get("task") || "家庭合作任務";
+        taskTitle = params.get("task") || `任務 #${paddedTid}`;
         taskIcon = "🍞";
+        badgeText = `✅ 任務 #${paddedTid} · ${p}人任務`;
       }
     } else {
       const rawSlot = (params.get("slot") || "morning").toLowerCase();
       const slot = TASK_MAP[rawSlot] ? rawSlot : "morning";
       const safeP = Math.max(2, p);
-      taskCategory = params.get("cat") || params.get("category") || SLOT_LABELS[slot] || "專屬任務";
       taskTitle = params.get("task") || TASK_MAP[slot][safeP];
       taskIcon = "🍞";
+      badgeText = `✅ ${SLOT_LABELS[slot] || "專屬任務"} · ${p}人任務`;
     }
 
     const oid = params.get("oid") || params.get("id") || `tid_${rawTid || "legacy"}_${p}_${t}`;
@@ -1447,7 +2065,6 @@
     currentPendingTask = {
       id: oid,
       tid: rawTid || "",
-      category: taskCategory,
       title: taskTitle,
       duration: t,
       peopleCount: p,
@@ -1457,9 +2074,9 @@
 
     document.getElementById("scan-subtitle").textContent = "掃描成功！請確認參與成員";
     document.getElementById("scan-task-icon").textContent = taskIcon;
-    document.getElementById("scan-badge").textContent = `${taskCategory}`;
-    document.getElementById("scan-task-title").textContent = `${taskTitle}`;
-    document.getElementById("scan-task-meta").textContent = `${t} 分鐘 · +${pts} 點`;
+    document.getElementById("scan-badge").textContent = badgeText;
+    document.getElementById("scan-task-title").textContent = taskTitle;
+    document.getElementById("scan-task-meta").textContent = `專注時間 ${t} 分鐘 · 每位參與者 +${pts} 點`;
     document.getElementById("participants-label").textContent = `誰參與了這次任務（最多選 ${p} 人）`;
     renderParticipants(currentPendingTask.selectedMembers, p);
 
@@ -1514,7 +2131,7 @@
           if (currentPendingTask.selectedMembers.length < currentPendingTask.peopleCount) {
             currentPendingTask.selectedMembers.push(name);
           } else {
-            showToast(`此任務為 ${currentPendingTask.peopleCount} 人任務，最多只能選 ${currentPendingTask.peopleCount} 人！`);
+            showToast(`此任務為 ${currentPendingTask.peopleCount} 人任務，最多只能選 ${currentPendingTask.peopleCount} 人！`, "error");
             return;
           }
         }
@@ -1528,7 +2145,7 @@
 
   function claimTaskPoints() {
     if (!currentPendingTask || familyData.claimedIds.includes(currentPendingTask.id)) return;
-    if (!currentPendingTask.selectedMembers.length) return showToast("請先登入你的帳號！");
+    if (!currentPendingTask.selectedMembers.length) return showToast("請先登入你的帳號！", "error");
 
     const oldMyPts = getMyPoints();
     const earnedPts = currentPendingTask.pts;
@@ -1542,7 +2159,6 @@
     familyData.claimedIds.push(currentPendingTask.id);
     familyData.history.unshift({
       type: "task",
-      category: currentPendingTask.category || "",
       title: currentPendingTask.title,
       date: dateStr,
       people: currentPendingTask.selectedMembers.join("、"),
@@ -1574,22 +2190,73 @@
     }, 1350);
   }
 
-  // ================= 贈與點數功能（選擇同家庭成員） =================
+  // ================= 贈與點數功能 =================
   function openTransferView() {
     if (!userProfile || !userProfile.role) {
       return openSetupModal(false);
     }
+    const myPts = getMyPoints();
     selectedTransferTarget = "";
-    document.getElementById("transfer-my-points").textContent = getMyPoints();
+    document.getElementById("transfer-my-points").textContent = myPts;
     document.getElementById("transfer-amount-input").value = "";
-    renderTransferMembers();
+    renderTransferMemberAvatars();
     renderTransferHistory();
+    updateTransferBalanceState();
     switchView("view-transfer");
+
+    if (myPts <= 0) {
+      showToast("⚠️ 目前點數不足（0 點），快去完成任務集點吧！", "error");
+    }
   }
 
-  function renderTransferMembers() {
-    const row = document.getElementById("transfer-participants-row");
-    if (!row) return;
+  function updateTransferBalanceState() {
+    const myPts = getMyPoints();
+    const pill = document.getElementById("transfer-balance-pill");
+    const warningBox = document.getElementById("transfer-warning-box");
+    const amountInput = document.getElementById("transfer-amount-input");
+    if (!pill || !warningBox || !amountInput) return;
+
+    const rawStr = amountInput.value.trim();
+    const typedAmt = Number(rawStr);
+
+    if (myPts <= 0) {
+      pill.classList.add("empty");
+      warningBox.style.display = "flex";
+      warningBox.textContent = "⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。";
+      if (rawStr !== "" && typedAmt > 0) {
+        amountInput.classList.add("input-error");
+      } else {
+        amountInput.classList.remove("input-error");
+      }
+    } else {
+      pill.classList.remove("empty");
+      if (rawStr !== "" && !isNaN(typedAmt) && typedAmt > myPts) {
+        amountInput.classList.add("input-error");
+        warningBox.style.display = "flex";
+        warningBox.textContent = `⚠️ 點數不足！你目前只有 ${myPts} 點（還差 ${typedAmt - myPts} 點）`;
+      } else {
+        amountInput.classList.remove("input-error");
+        warningBox.style.display = "none";
+      }
+    }
+  }
+
+  function validateTransferAmountLive() {
+    updateTransferBalanceState();
+  }
+
+  function triggerTransferInputShake() {
+    const amountInput = document.getElementById("transfer-amount-input");
+    if (!amountInput) return;
+    amountInput.classList.add("input-error");
+    amountInput.classList.remove("shake");
+    void amountInput.offsetWidth;
+    amountInput.classList.add("shake");
+  }
+
+  function renderTransferMemberAvatars() {
+    const container = document.getElementById("transfer-member-avatars");
+    if (!container) return;
     const myRole = userProfile ? userProfile.role : "";
     const otherMembers = getGroupMemberNames().filter(name => name !== myRole);
 
@@ -1597,62 +2264,93 @@
       selectedTransferTarget = "";
     }
 
+    container.innerHTML = "";
     if (!otherMembers.length) {
-      row.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:10px 0;">目前家庭尚無其他成員可選擇</div>`;
+      container.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:8px 0;">目前家庭尚無其他成員，請先邀請家人加入！</div>`;
       return;
     }
 
-    row.innerHTML = "";
     otherMembers.forEach(name => {
+      const pts = familyData.members[name] || 0;
       const isSelected = selectedTransferTarget === name;
       const div = document.createElement("div");
       div.className = "person-item" + (isSelected ? " selected" : "");
-
       div.onclick = () => {
-        selectedTransferTarget = (selectedTransferTarget === name) ? "" : name;
-        renderTransferMembers();
+        selectedTransferTarget = isSelected ? "" : name;
+        renderTransferMemberAvatars();
       };
-
-      div.innerHTML = `<div class="person-circle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.5-4 12.5-4 14 0"/></svg></div><span class="person-name">${name}</span>`;
-      row.appendChild(div);
+      div.innerHTML = `
+        <div class="person-circle">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#56392d" stroke-width="2">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M5 20c1.5-4 12.5-4 14 0"/>
+          </svg>
+        </div>
+        <span class="person-name">${name}</span>
+        <span class="person-sub-pts">${pts} 點</span>
+      `;
+      container.appendChild(div);
     });
   }
 
   function setTransferAmount(val) {
     const myPts = getMyPoints();
     if (myPts <= 0) {
-      showToast("你目前沒有可贈與的點數！");
+      triggerTransferInputShake();
+      updateTransferBalanceState();
+      showToast("⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。", "error");
       return;
     }
-    document.getElementById("transfer-amount-input").value = Math.min(val, myPts);
+    if (myPts < val) {
+      document.getElementById("transfer-amount-input").value = myPts;
+      updateTransferBalanceState();
+      showToast(`⚠️ 點數不足 ${val} 點！已為你帶入目前最高點數 ${myPts} 點`, "error");
+      return;
+    }
+    document.getElementById("transfer-amount-input").value = val;
+    updateTransferBalanceState();
   }
 
   function setTransferAllAmount() {
     const myPts = getMyPoints();
     if (myPts <= 0) {
-      showToast("你目前沒有可贈與的點數！");
+      triggerTransferInputShake();
+      updateTransferBalanceState();
+      showToast("⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。", "error");
       return;
     }
     document.getElementById("transfer-amount-input").value = myPts;
+    updateTransferBalanceState();
   }
 
   function submitGiftPoints() {
     const myRole = userProfile ? userProfile.role : "";
-    if (!myRole) return showToast("請先登入你的帳號！");
+    if (!myRole) return showToast("請先登入你的帳號！", "error");
 
     const myPts = getMyPoints();
     const targetName = selectedTransferTarget;
     const rawAmountStr = document.getElementById("transfer-amount-input").value.trim();
     const amount = Number(rawAmountStr);
 
-    if (!targetName || targetName === myRole || familyData.members[targetName] === undefined) {
-      return showToast("請先點選要贈與的家庭成員！");
+    if (myPts <= 0) {
+      triggerTransferInputShake();
+      updateTransferBalanceState();
+      return showToast("⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。", "error");
+    }
+    if (!targetName) {
+      return showToast("請先點選受贈對象！", "error");
+    }
+    if (targetName === myRole) {
+      return showToast("不能贈與點數給自己喔！", "error");
     }
     if (!rawAmountStr || !Number.isInteger(amount) || amount <= 0) {
-      return showToast("請輸入大於 0 的整數點數！");
+      triggerTransferInputShake();
+      return showToast("請輸入大於 0 的整數點數！", "error");
     }
     if (amount > myPts) {
-      return showToast(`點數不足！你目前只有 ${myPts} 點`);
+      triggerTransferInputShake();
+      updateTransferBalanceState();
+      return showToast(`⚠️ 點數不足！你目前只有 ${myPts} 點（還差 ${amount - myPts} 點）`, "error");
     }
 
     if (!confirm(`確定要從你的點數扣除 ${amount} 點，贈與給「${targetName}」嗎？`)) {
@@ -1682,7 +2380,7 @@
     document.getElementById("transfer-amount-input").value = "";
     refreshAllUI(true, myPts);
     popHeaderToast();
-    showToast(`🤝 已成功贈與 ${amount} 點給「${targetName}」！`);
+    showToast(`已成功贈與 ${amount} 點給「${targetName}」！`);
   }
 
   function formatHistoryPtsDisplay(item) {
@@ -1758,9 +2456,6 @@
   }
 
   function switchView(id) {
-    if (id !== "view-settings") {
-      closeInlineRename();
-    }
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     document.getElementById(id).classList.add("active");
   }
@@ -1773,13 +2468,9 @@
     }
     listEl.innerHTML = familyData.history.map((item, index) => {
       const display = formatHistoryPtsDisplay(item);
-      const isTaskWithCat = item.type === "task" && item.category;
-      const titleBlock = isTaskWithCat
-        ? `<div class="history-category">${item.category}</div><div class="history-title">${item.title}</div>`
-        : `<div class="history-title">${item.title}</div>`;
       return `
         <div class="history-item" style="animation-delay: ${index * 0.05}s">
-          <div>${titleBlock}<div class="history-meta"><span>📅 ${item.date}</span><span>☺ ${item.people}</span></div></div>
+          <div><div class="history-title">${item.title}</div><div class="history-meta"><span>📅 ${item.date}</span><span>☺ ${item.people}</span></div></div>
           <div class="history-pts ${display.isMinus ? 'minus' : ''}">${display.text}</div>
         </div>
       `;
@@ -1807,7 +2498,7 @@
     const g = GIFTS_DATA.find(x => x.id === id);
     const myRole = userProfile ? userProfile.role : "";
     const myPts = getMyPoints();
-    if (!g || myPts < g.cost) return showToast("你的點數不足！");
+    if (!g || myPts < g.cost) return showToast(`⚠️ 你的點數不足！兌換需要 ${g.cost} 點（目前 ${myPts} 點）`, "error");
 
     if (confirm(`要使用「${myRole}」的 ${g.cost} 點兌換「${g.name}」嗎？`)) {
       const now = new Date();
@@ -1833,6 +2524,7 @@
     const resetMembers = {};
     if (myRole) resetMembers[myRole] = 0;
 
+    selectedTransferTarget = "";
     familyData = {
       members: resetMembers,
       claimedIds: [],
@@ -1843,10 +2535,15 @@
     showToast("已重置家庭點數回 0 點");
   }
 
-  function showToast(msg) {
+  function showToast(msg, type = "default") {
     const el = document.getElementById("toast-msg");
-    el.textContent = msg; el.classList.add("show");
-    setTimeout(() => el.classList.remove("show"), 2200);
+    if (toastTimer) clearTimeout(toastTimer);
+    el.textContent = msg;
+    el.classList.toggle("error", type === "error");
+    el.classList.add("show");
+    toastTimer = setTimeout(() => {
+      el.classList.remove("show");
+    }, 2600);
   }
 </script>
 </body>
