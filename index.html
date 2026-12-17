@@ -842,17 +842,30 @@
     }
     .mini-action-btn:active { background: #EFECE6; }
     .code-hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
-    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .quick-chip {
-      padding: 5px 11px;
+      padding: 7px 13px;
       border-radius: 99px;
       border: 1px solid #D8CFC4;
       background: #FAF8F5;
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--text-muted);
       cursor: pointer;
       transition: all 0.15s;
+    }
+    .name-quick-chips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .name-quick-chips .quick-chip {
+      text-align: center;
+      font-size: 15px;
+      padding: 9px 10px;
+      color: var(--toast-brown);
+      border-width: 1.5px;
     }
     .quick-chip:active { background: #EFECE6; color: var(--toast-brown); }
     .quick-chip.active {
@@ -1320,26 +1333,6 @@
       box-shadow: 0 12px 32px rgba(86, 57, 45, 0.22);
       animation: fadeInUp 0.3s ease;
     }
-    .invite-incoming-bell {
-      width: 58px;
-      height: 58px;
-      margin: 0 auto 10px;
-      border-radius: 50%;
-      background: #FFF3D1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
-      animation: ringInvite 1.2s ease-in-out infinite;
-    }
-    @keyframes ringInvite {
-      0%, 100% { transform: rotate(0deg); }
-      15% { transform: rotate(-14deg); }
-      30% { transform: rotate(12deg); }
-      45% { transform: rotate(-8deg); }
-      60% { transform: rotate(6deg); }
-      75% { transform: rotate(0deg); }
-    }
     .invite-incoming-sender {
       text-align: center;
       font-size: 18px;
@@ -1569,7 +1562,7 @@
       <div class="input-group">
         <label class="input-label">你的名字或稱謂</label>
         <input type="text" id="input-user-name" class="text-input" placeholder="例如：小明、媽媽、：）..." maxlength="10" />
-        <div class="quick-chips">
+        <div class="quick-chips name-quick-chips">
           <span class="quick-chip" onclick="fillQuickName('爸爸')">爸爸</span>
           <span class="quick-chip" onclick="fillQuickName('媽媽')">媽媽</span>
           <span class="quick-chip" onclick="fillQuickName('哥哥')">哥哥</span>
@@ -1595,7 +1588,7 @@
         <div class="notify-gate-row">
           <div class="notify-gate-info">
             <div class="notify-gate-title">
-              <span>🔔 開啟邀請通知</span>
+              <span>開啟邀請通知</span>
               <span class="notify-req-badge" id="notify-req-badge">必開</span>
             </div>
             <div class="notify-gate-desc">家人揪烤吐司時，第一時間收到提醒</div>
@@ -1620,16 +1613,16 @@
   <div id="invite-compose-modal">
     <div class="invite-modal-card">
       <button class="close-btn" onclick="closeInviteComposeModal()">✕</button>
-      <div class="setup-title" style="margin-bottom:6px;">📣 呼叫家人集合！</div>
+      <div class="setup-title" style="margin-bottom:6px;">呼叫家人集合！</div>
       <div class="sub-subtitle" style="margin-bottom:14px;">送出後，同家庭成員手機會收到即時邀請通知</div>
 
       <div class="input-group" style="margin-bottom:12px;">
         <label class="input-label">快速選擇邀請內容</label>
         <div class="quick-chips" id="invite-preset-chips">
-          <span class="quick-chip active" onclick="selectInvitePreset(this, '現在一起來烤吐司！放下手機聊聊天 🍞')">烤吐司集合</span>
-          <span class="quick-chip" onclick="selectInvitePreset(this, '晚餐後一起專注 15 分鐘吧！🍽️')">飯後專注 15 分</span>
-          <span class="quick-chip" onclick="selectInvitePreset(this, '快來客廳一起做任務集點！✨')">客廳集點</span>
-          <span class="quick-chip" onclick="selectInvitePreset(this, '睡前聊聊天，不滑手機 10 分鐘 🌙')">睡前聊天</span>
+          <span class="quick-chip active" onclick="selectInvitePreset(this, '現在一起來烤吐司！放下手機聊聊天')">烤吐司集合</span>
+          <span class="quick-chip" onclick="selectInvitePreset(this, '晚餐後一起專注 15 分鐘吧！')">飯後專注 15 分</span>
+          <span class="quick-chip" onclick="selectInvitePreset(this, '快來客廳一起做任務集點！')">客廳集點</span>
+          <span class="quick-chip" onclick="selectInvitePreset(this, '睡前聊聊天，不滑手機 10 分鐘')">睡前聊天</span>
         </div>
       </div>
 
@@ -1639,7 +1632,7 @@
       </div>
 
       <button class="claim-btn" style="width:100%; justify-content:center;" onclick="sendFamilyInvite()">
-        🔔 立即發送邀請給家人
+        立即發送邀請給家人
       </button>
     </div>
   </div>
@@ -1648,7 +1641,6 @@
   <div id="invite-incoming-modal">
     <div class="invite-modal-card">
       <button class="close-btn" onclick="dismissIncomingInviteModal()">✕</button>
-      <div class="invite-incoming-bell">🔔</div>
       <div class="invite-incoming-sender" id="incoming-invite-sender">家人揪你一起烤吐司！</div>
       <div class="invite-incoming-text" id="incoming-invite-msg"></div>
 
@@ -1656,8 +1648,8 @@
       <div class="invite-rsvp-row" id="incoming-invite-rsvp" style="justify-content:center;"></div>
 
       <div class="invite-reply-grid" id="incoming-reply-actions">
-        <button type="button" class="invite-reply-btn primary" onclick="respondToInvite('join')">✋ 我來了</button>
-        <button type="button" class="invite-reply-btn" onclick="respondToInvite('wait')">⏳ 晚點到</button>
+        <button type="button" class="invite-reply-btn primary" onclick="respondToInvite('join')">我來了</button>
+        <button type="button" class="invite-reply-btn" onclick="respondToInvite('wait')">晚點到</button>
         <button type="button" class="invite-reply-btn" onclick="respondToInvite('pass')">先 pass</button>
       </div>
 
@@ -1700,15 +1692,15 @@
     <!-- 家庭成員點數排行榜 -->
     <div class="family-board">
       <div class="family-board-header">
-        <span>🏆 家庭吐司排行榜</span>
+        <span>家庭吐司排行榜</span>
         <span class="family-code-tag" id="board-family-code" onclick="copyCurrentFamilyCode()" title="點擊複製家庭代碼">
-          <span id="board-code-text">TOAST-0000</span> 📋
+          <span id="board-code-text">TOAST-0000</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.75;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
         </span>
       </div>
       <div class="family-members-grid" id="family-members-grid"></div>
       <div class="invite-board-actions">
         <button type="button" class="invite-trigger-btn" onclick="openInviteComposeModal()">
-          🔔 揪家人一起烤吐司
+          揪家人一起烤吐司
         </button>
         <div class="active-invite-banner" id="active-invite-banner" onclick="openActiveInviteDetail()"></div>
       </div>
@@ -1780,7 +1772,7 @@
         <div id="qr-reader"></div>
         <div class="scanned-info" id="scanned-info" style="display:none;">
           <div class="scanned-task-icon" id="scan-task-icon">🍞</div>
-          <div class="scanned-task-badge" id="scan-badge">✅ 已讀取任務卡片</div>
+          <div class="scanned-task-badge" id="scan-badge">已讀取任務卡片</div>
           <div class="scanned-task-name" id="scan-task-title">整理客廳與茶几</div>
           <div class="scanned-task-meta" id="scan-task-meta">10 分鐘 · 2 人任務</div>
         </div>
@@ -1834,7 +1826,7 @@
 
       <div class="transfer-section-divider">
         <div class="transfer-records-header">
-          <span>📋 近期贈與紀錄</span>
+          <span>近期贈與紀錄</span>
           <button class="link-btn" style="font-size: 11px;" onclick="switchView('view-history')">查看全部紀錄</button>
         </div>
         <div class="history-list" id="transfer-history-list" style="max-height: 190px;"></div>
@@ -1881,16 +1873,16 @@
       </p>
 
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px; background: var(--butter-yellow); color: var(--toast-brown);" onclick="replaySplashAnimation()">
-        🍞 重播開場暖心動畫
+        重播開場暖心動畫
       </button>
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="simulateQRResult('?tid=1&p=2&t=10&pts=10&oid=' + Date.now())">
-        🧪 模擬掃描：任務 #01（2人 · 10點）
+        模擬掃描：任務 #01（2人 · 10點）
       </button>
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="simulateQRResult('?tid=2&p=3&t=20&pts=24&oid=' + Date.now())">
-        🧪 模擬掃描：任務 #02（3人 · 24點）
+        模擬掃描：任務 #02（3人 · 24點）
       </button>
       <button class="claim-btn" style="width: 100%; justify-content: center; margin-bottom: 14px;" onclick="simulateQRResult('?tid=5&p=4&t=30&pts=45&oid=' + Date.now())">
-        🧪 模擬掃描：任務 #05（4人 · 45點）
+        模擬掃描：任務 #05（4人 · 45點）
       </button>
 
       <button class="menu-btn" style="min-height: 44px; width: 100%; border: 1.5px solid #D8CFC4; margin-top: auto;" onclick="resetAllData()">
@@ -1973,7 +1965,7 @@
   let inviteRef = null;
   let activeInvite = null;
   let inviteExpireTimer = null;
-  let selectedInvitePreset = "現在一起來烤吐司！放下手機聊聊天 🍞";
+  let selectedInvitePreset = "現在一起來烤吐司！放下手機聊聊天";
   let lastNotifiedInviteId = null;
   let dismissedInviteId = localStorage.getItem(DISMISSED_INVITE_KEY) || "";
   let inviteAudioCtx = null;
@@ -2030,10 +2022,10 @@
     const statusText = document.getElementById("firebase-status-text");
     if (isCloudConnected) {
       syncDot.classList.remove("offline");
-      statusText.innerHTML = `🟢 <b>已連線至 Firebase 雲端</b>：輸入同一組家庭代碼的成員會自動同步顯示在首頁排行榜。`;
+      statusText.innerHTML = `<span class="sync-dot" style="display:inline-block;vertical-align:middle;margin-right:6px;"></span><b>已連線至 Firebase 雲端</b>：輸入同一組家庭代碼的成員會自動同步顯示在首頁排行榜。`;
     } else {
       syncDot.classList.add("offline");
-      statusText.innerHTML = `⚪ <b>目前為單機模式</b>：請檢查網路連線狀態。`;
+      statusText.innerHTML = `<span class="sync-dot offline" style="display:inline-block;vertical-align:middle;margin-right:6px;"></span><b>目前為單機模式</b>：請檢查網路連線狀態。`;
     }
 
     document.addEventListener("pointerdown", unlockInviteAudio, { once: true });
@@ -2205,7 +2197,7 @@
       renderParticipants(currentPendingTask.selectedMembers, currentPendingTask.peopleCount);
     }
     connectToFamilyDatabase(code, name);
-    showToast(`✅ 已登入「${name}」（家庭：${code}）`);
+    showToast(`已登入「${name}」（家庭：${code}）`);
   }
 
   function applyUserProfile() {
@@ -2448,11 +2440,11 @@
       if (taskMeta) {
         taskTitle = params.get("task") || taskMeta.title;
         taskIcon = taskMeta.icon;
-        badgeText = `✅ 任務 #${paddedTid}（${taskMeta.category}） · ${p}人任務`;
+        badgeText = `任務 #${paddedTid}（${taskMeta.category}） · ${p}人任務`;
       } else {
         taskTitle = params.get("task") || `任務 #${paddedTid}`;
         taskIcon = "🍞";
-        badgeText = `✅ 任務 #${paddedTid} · ${p}人任務`;
+        badgeText = `任務 #${paddedTid} · ${p}人任務`;
       }
     } else {
       const rawSlot = (params.get("slot") || "morning").toLowerCase();
@@ -2460,7 +2452,7 @@
       const safeP = Math.max(2, p);
       taskTitle = params.get("task") || TASK_MAP[slot][safeP];
       taskIcon = "🍞";
-      badgeText = `✅ ${SLOT_LABELS[slot] || "專屬任務"} · ${p}人任務`;
+      badgeText = `${SLOT_LABELS[slot] || "專屬任務"} · ${p}人任務`;
     }
 
     const oid = params.get("oid") || params.get("id") || `tid_${rawTid || "legacy"}_${p}_${t}`;
@@ -2618,7 +2610,7 @@
     switchView("view-transfer");
 
     if (myPts <= 0) {
-      showToast("⚠️ 目前點數不足（0 點），快去完成任務集點吧！", "error");
+      showToast("目前點數不足（0 點），快去完成任務集點吧！", "error");
     }
   }
 
@@ -2635,7 +2627,7 @@
     if (myPts <= 0) {
       pill.classList.add("empty");
       warningBox.style.display = "flex";
-      warningBox.textContent = "⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。";
+      warningBox.textContent = "點數不足！你目前擁有 0 點，無法贈送點數。";
       if (rawStr !== "" && typedAmt > 0) {
         amountInput.classList.add("input-error");
       } else {
@@ -2646,7 +2638,7 @@
       if (rawStr !== "" && !isNaN(typedAmt) && typedAmt > myPts) {
         amountInput.classList.add("input-error");
         warningBox.style.display = "flex";
-        warningBox.textContent = `⚠️ 點數不足！你目前只有 ${myPts} 點（還差 ${typedAmt - myPts} 點）`;
+        warningBox.textContent = `點數不足！你目前只有 ${myPts} 點（還差 ${typedAmt - myPts} 點）`;
       } else {
         amountInput.classList.remove("input-error");
         warningBox.style.display = "none";
@@ -2711,13 +2703,13 @@
     if (myPts <= 0) {
       triggerTransferInputShake();
       updateTransferBalanceState();
-      showToast("⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。", "error");
+      showToast("點數不足！你目前擁有 0 點，無法贈送點數。", "error");
       return;
     }
     if (myPts < val) {
       document.getElementById("transfer-amount-input").value = myPts;
       updateTransferBalanceState();
-      showToast(`⚠️ 點數不足 ${val} 點！已為你帶入目前最高點數 ${myPts} 點`, "error");
+      showToast(`點數不足 ${val} 點！已為你帶入目前最高點數 ${myPts} 點`, "error");
       return;
     }
     document.getElementById("transfer-amount-input").value = val;
@@ -2729,7 +2721,7 @@
     if (myPts <= 0) {
       triggerTransferInputShake();
       updateTransferBalanceState();
-      showToast("⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。", "error");
+      showToast("點數不足！你目前擁有 0 點，無法贈送點數。", "error");
       return;
     }
     document.getElementById("transfer-amount-input").value = myPts;
@@ -2748,7 +2740,7 @@
     if (myPts <= 0) {
       triggerTransferInputShake();
       updateTransferBalanceState();
-      return showToast("⚠️ 點數不足！你目前擁有 0 點，無法贈送點數。", "error");
+      return showToast("點數不足！你目前擁有 0 點，無法贈送點數。", "error");
     }
     if (!targetName) {
       return showToast("請先點選受贈對象！", "error");
@@ -2763,7 +2755,7 @@
     if (amount > myPts) {
       triggerTransferInputShake();
       updateTransferBalanceState();
-      return showToast(`⚠️ 點數不足！你目前只有 ${myPts} 點（還差 ${amount - myPts} 點）`, "error");
+      return showToast(`點數不足！你目前只有 ${myPts} 點（還差 ${amount - myPts} 點）`, "error");
     }
 
     if (!confirm(`確定要從你的點數扣除 ${amount} 點，贈與給「${targetName}」嗎？`)) {
@@ -2831,7 +2823,7 @@
         <div class="history-item" style="padding: 10px 4px; animation-delay: ${index * 0.04}s">
           <div>
             <div class="history-title" style="font-size: 13px;">${item.title}</div>
-            <div class="history-meta"><span>📅 ${item.date}</span><span>☺ ${item.people}</span></div>
+            <div class="history-meta"><span>${item.date}</span><span>${item.people}</span></div>
           </div>
           <div class="history-pts ${display.isMinus ? 'minus' : ''}" style="font-size: 14px;">${display.text}</div>
         </div>
@@ -2883,7 +2875,7 @@
       const display = formatHistoryPtsDisplay(item);
       return `
         <div class="history-item" style="animation-delay: ${index * 0.05}s">
-          <div><div class="history-title">${item.title}</div><div class="history-meta"><span>📅 ${item.date}</span><span>☺ ${item.people}</span></div></div>
+          <div><div class="history-title">${item.title}</div><div class="history-meta"><span>${item.date}</span><span>${item.people}</span></div></div>
           <div class="history-pts ${display.isMinus ? 'minus' : ''}">${display.text}</div>
         </div>
       `;
@@ -2911,7 +2903,7 @@
     const g = GIFTS_DATA.find(x => x.id === id);
     const myRole = userProfile ? userProfile.role : "";
     const myPts = getMyPoints();
-    if (!g || myPts < g.cost) return showToast(`⚠️ 你的點數不足！兌換需要 ${g.cost} 點（目前 ${myPts} 點）`, "error");
+    if (!g || myPts < g.cost) return showToast(`你的點數不足！兌換需要 ${g.cost} 點（目前 ${myPts} 點）`, "error");
 
     if (confirm(`要使用「${myRole}」的 ${g.cost} 點兌換「${g.name}」嗎？`)) {
       const now = new Date();
@@ -2927,7 +2919,7 @@
       });
       saveFamilyDataToStorage();
       refreshAllUI(true, myPts);
-      showToast(`🎁 ${myRole} 已兌換「${g.name}」！`);
+      showToast(`${myRole} 已兌換「${g.name}」！`);
     }
   }
 
@@ -3018,7 +3010,13 @@
       toggle.checked = true;
       card.classList.add("enabled");
       badge.textContent = "已開啟";
-      hint.textContent = hintText || "✅ 已允許通知，家人揪團時會立即提醒你";
+      if (hintText) {
+        hint.textContent = hintText;
+        hint.style.display = "block";
+      } else {
+        hint.textContent = "";
+        hint.style.display = "none";
+      }
       loginBtn.disabled = false;
       loginBtn.textContent = "登入並開始使用";
     } else if (state === "error") {
@@ -3027,6 +3025,7 @@
       card.classList.add("error");
       badge.textContent = "必開";
       hint.textContent = hintText || "尚未開啟通知權限，請改為「允許」後再滑動開啟";
+      hint.style.display = "block";
       loginBtn.disabled = true;
       loginBtn.textContent = "請先開啟通知後登入";
     } else {
@@ -3034,6 +3033,7 @@
       toggle.checked = false;
       badge.textContent = "必開";
       hint.textContent = hintText || "請先向右開啟通知滑桿，才能登入使用";
+      hint.style.display = "block";
       loginBtn.disabled = true;
       loginBtn.textContent = "請先開啟通知後登入";
     }
@@ -3042,7 +3042,7 @@
   function syncSetupNotifyToggleState() {
     if (typeof Notification !== "undefined") {
       if (Notification.permission === "granted") {
-        updateSetupNotifyUI("enabled", "✅ 瀏覽器已允許通知，可直接登入");
+        updateSetupNotifyUI("enabled", "");
       } else if (Notification.permission === "denied") {
         updateSetupNotifyUI("error", "瀏覽器目前已封鎖通知，請至網址列旁的「網站設定」改為允許後再開啟。");
       } else {
@@ -3061,12 +3061,12 @@
     }
 
     if (typeof Notification === "undefined") {
-      updateSetupNotifyUI("enabled", "ℹ️ 此瀏覽器不支援背景推播，已改為啟用頁內音效與震動提醒");
+      updateSetupNotifyUI("enabled", "此瀏覽器不支援背景推播，已改為啟用頁內音效與震動提醒");
       return;
     }
 
     if (Notification.permission === "granted") {
-      updateSetupNotifyUI("enabled", "✅ 已允許通知，家人揪團時會立即提醒你");
+      updateSetupNotifyUI("enabled", "");
       return;
     }
 
@@ -3083,8 +3083,8 @@
       if (permHandled) return;
       permHandled = true;
       if (perm === "granted") {
-        updateSetupNotifyUI("enabled", "✅ 已允許通知，家人揪團時會立即提醒你");
-        showToast("🔔 已開啟邀請通知提醒！");
+        updateSetupNotifyUI("enabled", "");
+        showToast("已開啟邀請通知提醒！");
       } else if (perm === "denied") {
         updateSetupNotifyUI("error", "你剛剛拒絕了通知權限，請至網址列網站設定改為「允許」後再開啟。");
         triggerNotifyCardShake();
@@ -3103,7 +3103,7 @@
         });
       }
     } catch (e) {
-      updateSetupNotifyUI("enabled", "ℹ️ 已啟用頁內音效與震動提醒");
+      updateSetupNotifyUI("enabled", "已啟用頁內音效與震動提醒");
     }
   }
 
@@ -3113,7 +3113,7 @@
       const onPerm = (perm) => {
         if (handled) return;
         handled = true;
-        if (perm === "granted") showToast("🔔 已開啟通知提醒！");
+        if (perm === "granted") showToast("已開啟通知提醒！");
       };
       try {
         const res = Notification.requestPermission(onPerm);
@@ -3146,7 +3146,7 @@
   function sendFamilyInvite() {
     if (!userProfile || !userProfile.role) return openSetupModal(false);
     if (!isCloudConnected || !inviteRef) {
-      return showToast("⚠️ 單機模式無法通知其他手機，請確認已連線 Firebase！", "error");
+      return showToast("單機模式無法通知其他手機，請確認已連線 Firebase！", "error");
     }
 
     const custom = document.getElementById("invite-custom-msg").value.trim();
@@ -3165,10 +3165,10 @@
     inviteRef.set(payload)
       .then(() => {
         closeInviteComposeModal();
-        showToast("🔔 已發出邀請！其他家人手機會收到即時通知");
+        showToast("已發出邀請！其他家人手機會收到即時通知");
       })
       .catch(() => {
-        showToast("⚠️ 發送失敗，請檢查網路或資料庫規則", "error");
+        showToast("發送失敗，請檢查網路或資料庫規則", "error");
       });
   }
 
@@ -3256,8 +3256,8 @@
 
     const myRole = userProfile ? userProfile.role : "";
     const title = activeInvite.sender === myRole
-      ? `📣 你發起了烤吐司邀請`
-      : `🔔 ${escapeHtml(activeInvite.sender)} 揪大家集合！`;
+      ? `你發起了烤吐司邀請`
+      : `${escapeHtml(activeInvite.sender)} 揪大家集合！`;
 
     banner.innerHTML = `
       <div class="active-invite-top">
