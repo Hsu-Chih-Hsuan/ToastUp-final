@@ -1118,6 +1118,164 @@
       box-shadow: 0 8px 22px rgba(196, 61, 43, 0.34);
     }
     .toast-msg.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ================= 家庭邀請模式 ================= */
+    .invite-board-actions {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed #E5DFD4;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .invite-trigger-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #f9d46d, #f2c04b);
+      color: var(--toast-brown);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(249, 212, 109, 0.35);
+      transition: transform 0.15s ease;
+    }
+    .invite-trigger-btn:active { transform: scale(0.97); }
+    .notify-optin-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+      align-self: center;
+    }
+    .active-invite-banner {
+      background: #FDF6EE;
+      border: 1.5px solid #EED5BE;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--toast-brown);
+      cursor: pointer;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .active-invite-banner.show { display: flex; }
+    .active-invite-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+    }
+    .active-invite-msg { color: var(--text-muted); font-size: 11px; line-height: 1.4; }
+    .invite-rsvp-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .rsvp-chip {
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: 700;
+      background: #EFECE6;
+      color: var(--toast-brown);
+    }
+    .rsvp-chip.join { background: #E4F5E6; color: #2B6E36; }
+    .rsvp-chip.wait { background: #FFF4D6; color: #8A6200; }
+    .rsvp-chip.pass { background: #F2ECEA; color: #8C7B6E; }
+
+    #invite-compose-modal,
+    #invite-incoming-modal {
+      position: fixed;
+      inset: 0;
+      max-width: 420px;
+      margin: 0 auto;
+      background: rgba(86, 57, 45, 0.48);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 920;
+    }
+    #invite-compose-modal.show,
+    #invite-incoming-modal.show { display: flex; }
+    .invite-modal-card {
+      background: var(--card-white);
+      border-radius: 26px;
+      padding: 24px 20px;
+      width: 100%;
+      position: relative;
+      box-shadow: 0 12px 32px rgba(86, 57, 45, 0.22);
+      animation: fadeInUp 0.3s ease;
+    }
+    .invite-incoming-bell {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      background: #FFF3D1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      animation: ringInvite 1.2s ease-in-out infinite;
+    }
+    @keyframes ringInvite {
+      0%, 100% { transform: rotate(0deg); }
+      15% { transform: rotate(-14deg); }
+      30% { transform: rotate(12deg); }
+      45% { transform: rotate(-8deg); }
+      60% { transform: rotate(6deg); }
+      75% { transform: rotate(0deg); }
+    }
+    .invite-incoming-sender {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--toast-brown);
+      margin-bottom: 6px;
+    }
+    .invite-incoming-text {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--toast-orange);
+      background: #FDF4EE;
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+    .invite-reply-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .invite-reply-btn {
+      border: 1.5px solid #D8CFC4;
+      background: #FAF8F5;
+      color: var(--toast-brown);
+      border-radius: 14px;
+      padding: 10px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .invite-reply-btn.primary {
+      background: var(--toast-orange);
+      border-color: var(--toast-orange);
+      color: #FFF;
+    }
+    .invite-reply-btn:active { transform: scale(0.95); }
   </style>
 </head>
 <body>
@@ -1146,9 +1304,9 @@
         </defs>
 
         <!-- 第三幕：家人靠在一起的奶油黃暖光（裁切於餐桌線上方） -->
-<g clip-path="url(#aboveTableClip)">
-  <circle class="family-warm-glow" cx="160" cy="134" r="120" fill="url(#warmFamilyGlow)" />
-</g>
+        <g clip-path="url(#aboveTableClip)">
+          <circle class="family-warm-glow" cx="160" cy="134" r="120" fill="url(#warmFamilyGlow)" />
+        </g>
 
         <!-- 第三幕：三顆獨立定位、絕不重疊的愛心（外層 translate 定位，內層執行飄浮） -->
         <g transform="translate(82, 76)">
@@ -1335,6 +1493,57 @@
     </div>
   </div>
 
+  <!-- 4. 發起家庭邀請彈窗 -->
+  <div id="invite-compose-modal">
+    <div class="invite-modal-card">
+      <button class="close-btn" onclick="closeInviteComposeModal()">✕</button>
+      <div class="setup-title" style="margin-bottom:6px;">📣 呼叫家人集合！</div>
+      <div class="sub-subtitle" style="margin-bottom:14px;">送出後，同家庭成員手機會收到即時邀請通知</div>
+
+      <div class="input-group" style="margin-bottom:12px;">
+        <label class="input-label">快速選擇邀請內容</label>
+        <div class="quick-chips" id="invite-preset-chips">
+          <span class="quick-chip active" onclick="selectInvitePreset(this, '現在一起來烤吐司！放下手機聊聊天 🍞')">烤吐司集合</span>
+          <span class="quick-chip" onclick="selectInvitePreset(this, '晚餐後一起專注 15 分鐘吧！🍽️')">飯後專注 15 分</span>
+          <span class="quick-chip" onclick="selectInvitePreset(this, '快來客廳一起做任務集點！✨')">客廳集點</span>
+          <span class="quick-chip" onclick="selectInvitePreset(this, '睡前聊聊天，不滑手機 10 分鐘 🌙')">睡前聊天</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">或自訂一句話（最多 40 字）</label>
+        <input type="text" id="invite-custom-msg" class="text-input" maxlength="40" placeholder="例如：我在餐桌等大家囉～" />
+      </div>
+
+      <button class="claim-btn" style="width:100%; justify-content:center;" onclick="sendFamilyInvite()">
+        🔔 立即發送邀請給家人
+      </button>
+    </div>
+  </div>
+
+  <!-- 5. 收到邀請 / 查看即時回覆彈窗 -->
+  <div id="invite-incoming-modal">
+    <div class="invite-modal-card">
+      <button class="close-btn" onclick="dismissIncomingInviteModal()">✕</button>
+      <div class="invite-incoming-bell">🔔</div>
+      <div class="invite-incoming-sender" id="incoming-invite-sender">家人揪你一起烤吐司！</div>
+      <div class="invite-incoming-text" id="incoming-invite-msg"></div>
+
+      <div class="participants-label" style="margin-bottom:8px;">大家目前的回覆</div>
+      <div class="invite-rsvp-row" id="incoming-invite-rsvp" style="justify-content:center;"></div>
+
+      <div class="invite-reply-grid" id="incoming-reply-actions">
+        <button type="button" class="invite-reply-btn primary" onclick="respondToInvite('join')">✋ 我來了</button>
+        <button type="button" class="invite-reply-btn" onclick="respondToInvite('wait')">⏳ 晚點到</button>
+        <button type="button" class="invite-reply-btn" onclick="respondToInvite('pass')">先 pass</button>
+      </div>
+
+      <button type="button" class="logout-btn" id="btn-end-invite" style="display:none; margin-top:14px; margin-bottom:0;" onclick="cancelActiveInvite()">
+        結束這次邀請
+      </button>
+    </div>
+  </div>
+
   <!-- 頂部 Logo Header -->
   <header class="header" onclick="popHeaderToast()">
     <svg class="header-icon" id="header-toast-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" color="#56392d">
@@ -1374,6 +1583,15 @@
         </span>
       </div>
       <div class="family-members-grid" id="family-members-grid"></div>
+      <div class="invite-board-actions">
+        <button type="button" class="invite-trigger-btn" onclick="openInviteComposeModal()">
+          🔔 揪家人一起烤吐司
+        </button>
+        <div class="active-invite-banner" id="active-invite-banner" onclick="openActiveInviteDetail()"></div>
+        <button type="button" class="notify-optin-btn" id="notify-optin-btn" style="display:none;" onclick="enableBrowserNotify()">
+          開啟背景通知提醒
+        </button>
+      </div>
     </div>
 
     <!-- 四大功能按鈕 -->
@@ -1627,11 +1845,22 @@
   };
 
   let familyRef = null;
+  let isFamilyDataLoaded = false;
+
+  const INVITE_EXPIRE_MS = 10 * 60 * 1000; // 邀請有效時間 10 分鐘
+  const DISMISSED_INVITE_KEY = "toastup_dismissed_invite_id";
+  let inviteRef = null;
+  let activeInvite = null;
+  let inviteExpireTimer = null;
+  let selectedInvitePreset = "現在一起來烤吐司！放下手機聊聊天 🍞";
+  let lastNotifiedInviteId = null;
+  let dismissedInviteId = localStorage.getItem(DISMISSED_INVITE_KEY) || "";
+  let inviteAudioCtx = null;
+
   let html5QrCode = null;
   let currentPendingTask = null;
   let selectedTransferTarget = "";
   let toastTimer = null;
-  let isFamilyDataLoaded = false; // 新增：確認 Firebase 已抓回該家庭原本的資料
 
   // ================= 暖心互動開機動畫控制（不自動跳轉） =================
   function dismissSplashScreen() {
@@ -1686,8 +1915,10 @@
       statusText.innerHTML = `⚪ <b>目前為單機模式</b>：請檢查網路連線狀態。`;
     }
 
-    renderGifts("all");
+    document.addEventListener("pointerdown", unlockInviteAudio, { once: true });
 
+    renderGifts("all");
+    updateNotifyOptInButton();
     if (!userProfile || !userProfile.role || !userProfile.familyCode) {
       openSetupModal(false);
     } else {
@@ -1717,6 +1948,20 @@
       familyRef.off();
       familyRef = null;
     }
+    if (inviteRef) {
+      inviteRef.off();
+      inviteRef = null;
+    }
+    if (inviteExpireTimer) {
+      clearTimeout(inviteExpireTimer);
+      inviteExpireTimer = null;
+    }
+    activeInvite = null;
+    lastNotifiedInviteId = null;
+    closeInviteComposeModal();
+    document.getElementById("invite-incoming-modal").classList.remove("show");
+    renderActiveInviteBanner();
+
     userProfile = null;
     selectedTransferTarget = "";
     localStorage.removeItem(USER_PROFILE_KEY);
@@ -1886,7 +2131,19 @@
           }
         }
       });
+
+      if (inviteRef) inviteRef.off();
+      inviteRef = db.ref(`groups_v2/${familyCode}/activeInvite`);
+      inviteRef.on("value", (snapshot) => {
+        handleInviteSnapshot(snapshot.val());
+      });
     } else {
+      if (inviteRef) {
+        inviteRef.off();
+        inviteRef = null;
+      }
+      handleInviteSnapshot(null);
+
       const saved = JSON.parse(localStorage.getItem(LOCAL_FALLBACK_KEY + "_" + familyCode));
       if (saved) familyData = saved;
       if (myName && familyData.members[myName] === undefined) {
@@ -1901,7 +2158,11 @@
   function saveFamilyDataToStorage() {
     const code = userProfile ? userProfile.familyCode : "DEFAULT";
     if (isCloudConnected && familyRef) {
-      familyRef.set(familyData);
+      familyRef.update({
+        members: familyData.members,
+        claimedIds: familyData.claimedIds.length ? familyData.claimedIds : null,
+        history: familyData.history.length ? familyData.history : null
+      });
     } else {
       localStorage.setItem(LOCAL_FALLBACK_KEY + "_" + code, JSON.stringify(familyData));
     }
@@ -2558,8 +2819,274 @@
       history: []
     };
     saveFamilyDataToStorage();
+    if (isCloudConnected && inviteRef) {
+      inviteRef.remove();
+    }
     refreshAllUI(false);
     showToast("已重置家庭點數回 0 點");
+  }
+
+  // ================= 家庭邀請模式（即時通知與回覆） =================
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function nowTimeStr() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  function unlockInviteAudio() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!inviteAudioCtx) inviteAudioCtx = new AudioCtx();
+      if (inviteAudioCtx.state === "suspended") inviteAudioCtx.resume();
+    } catch (e) {}
+  }
+
+  function playInviteChime() {
+    try {
+      if (!inviteAudioCtx) unlockInviteAudio();
+      if (!inviteAudioCtx || inviteAudioCtx.state !== "running") return;
+      const now = inviteAudioCtx.currentTime;
+      [659.25, 880].forEach((freq, i) => {
+        const osc = inviteAudioCtx.createOscillator();
+        const gain = inviteAudioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + i * 0.16);
+        gain.gain.setValueAtTime(0.001, now + i * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.16 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.28);
+        osc.connect(gain);
+        gain.connect(inviteAudioCtx.destination);
+        osc.start(now + i * 0.16);
+        osc.stop(now + i * 0.16 + 0.3);
+      });
+    } catch (e) {}
+  }
+
+  function updateNotifyOptInButton() {
+    const btn = document.getElementById("notify-optin-btn");
+    if (!btn) return;
+    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      btn.style.display = "inline-block";
+    } else {
+      btn.style.display = "none";
+    }
+  }
+
+  function enableBrowserNotify() {
+    unlockInviteAudio();
+    if (typeof Notification === "undefined") {
+      return showToast("此瀏覽器不支援背景通知，保持畫面開啟仍可收到即時邀請！");
+    }
+    Notification.requestPermission().then((perm) => {
+      updateNotifyOptInButton();
+      if (perm === "granted") {
+        showToast("✅ 已開啟通知提醒！切到背景也能提示你");
+      } else {
+        showToast("尚未允許通知，仍可在頁面內收到即時彈窗");
+      }
+    });
+  }
+
+  function openInviteComposeModal() {
+    if (!userProfile || !userProfile.role) return openSetupModal(false);
+    unlockInviteAudio();
+    document.getElementById("invite-custom-msg").value = "";
+    document.getElementById("invite-compose-modal").classList.add("show");
+  }
+
+  function closeInviteComposeModal() {
+    document.getElementById("invite-compose-modal").classList.remove("show");
+  }
+
+  function selectInvitePreset(el, text) {
+    selectedInvitePreset = text;
+    document.querySelectorAll("#invite-preset-chips .quick-chip").forEach(c => c.classList.remove("active"));
+    el.classList.add("active");
+    document.getElementById("invite-custom-msg").value = "";
+  }
+
+  function sendFamilyInvite() {
+    if (!userProfile || !userProfile.role) return openSetupModal(false);
+    if (!isCloudConnected || !inviteRef) {
+      return showToast("⚠️ 單機模式無法通知其他手機，請確認已連線 Firebase！", "error");
+    }
+
+    const custom = document.getElementById("invite-custom-msg").value.trim();
+    const message = custom || selectedInvitePreset;
+    const payload = {
+      id: `inv_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      sender: userProfile.role,
+      message: message,
+      createdAt: Date.now(),
+      responses: {
+        [userProfile.role]: { status: "join", time: nowTimeStr() }
+      }
+    };
+
+    lastNotifiedInviteId = payload.id;
+    inviteRef.set(payload)
+      .then(() => {
+        closeInviteComposeModal();
+        showToast("🔔 已發出邀請！其他家人手機會收到即時通知");
+      })
+      .catch(() => {
+        showToast("⚠️ 發送失敗，請檢查網路或資料庫規則", "error");
+      });
+  }
+
+  function handleInviteSnapshot(val) {
+    if (inviteExpireTimer) {
+      clearTimeout(inviteExpireTimer);
+      inviteExpireTimer = null;
+    }
+
+    const remainingMs = (val && val.id && val.createdAt) ? (INVITE_EXPIRE_MS - (Date.now() - val.createdAt)) : 0;
+    const isFresh = remainingMs > 0;
+    if (!isFresh) {
+      activeInvite = null;
+      document.getElementById("invite-incoming-modal").classList.remove("show");
+      renderActiveInviteBanner();
+      return;
+    }
+
+    activeInvite = val;
+    inviteExpireTimer = setTimeout(() => {
+      activeInvite = null;
+      document.getElementById("invite-incoming-modal").classList.remove("show");
+      renderActiveInviteBanner();
+    }, remainingMs + 200);
+
+    renderActiveInviteBanner();
+
+    const myRole = userProfile ? userProfile.role : "";
+    const isFromMe = val.sender === myRole;
+    const alreadyReplied = !!(val.responses && myRole && val.responses[myRole]);
+    const incomingModal = document.getElementById("invite-incoming-modal");
+
+    if (incomingModal.classList.contains("show")) {
+      renderIncomingInviteModal(val);
+    }
+
+    if (!isFromMe && !alreadyReplied && lastNotifiedInviteId !== val.id && dismissedInviteId !== val.id) {
+      lastNotifiedInviteId = val.id;
+      renderIncomingInviteModal(val);
+      incomingModal.classList.add("show");
+      triggerInviteAlert(val);
+    }
+  }
+
+  function triggerInviteAlert(invite) {
+    if (navigator.vibrate) {
+      try { navigator.vibrate([180, 90, 180]); } catch (e) {}
+    }
+    playInviteChime();
+
+    if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
+      try {
+        const n = new Notification(`ToastUP：${invite.sender} 呼叫你！`, {
+          body: invite.message,
+          tag: "toastup-family-invite",
+          renotify: true
+        });
+        n.onclick = () => {
+          window.focus();
+          n.close();
+        };
+      } catch (e) {}
+    }
+  }
+
+  function buildRsvpChipsHtml(responses) {
+    const labelMap = { join: "我來了", wait: "晚點到", pass: "先 pass" };
+    const entries = Object.entries(responses || {});
+    if (!entries.length) return `<span class="rsvp-chip">等待家人回覆中...</span>`;
+    return entries.map(([name, info]) => {
+      const status = info && info.status ? info.status : "join";
+      const label = labelMap[status] || "已讀";
+      return `<span class="rsvp-chip ${escapeHtml(status)}">${escapeHtml(name)}：${label}</span>`;
+    }).join("");
+  }
+
+  function renderActiveInviteBanner() {
+    const banner = document.getElementById("active-invite-banner");
+    if (!banner) return;
+    if (!activeInvite || (Date.now() - activeInvite.createdAt >= INVITE_EXPIRE_MS)) {
+      banner.classList.remove("show");
+      banner.innerHTML = "";
+      return;
+    }
+
+    const myRole = userProfile ? userProfile.role : "";
+    const title = activeInvite.sender === myRole
+      ? `📣 你發起了烤吐司邀請`
+      : `🔔 ${escapeHtml(activeInvite.sender)} 揪大家集合！`;
+
+    banner.innerHTML = `
+      <div class="active-invite-top">
+        <span>${title}</span>
+        <span style="font-size:11px; color:var(--toast-orange);">查看回覆 ›</span>
+      </div>
+      <div class="active-invite-msg">${escapeHtml(activeInvite.message)}</div>
+      <div class="invite-rsvp-row">${buildRsvpChipsHtml(activeInvite.responses)}</div>
+    `;
+    banner.classList.add("show");
+  }
+
+  function openActiveInviteDetail() {
+    if (!activeInvite) return;
+    renderIncomingInviteModal(activeInvite);
+    document.getElementById("invite-incoming-modal").classList.add("show");
+  }
+
+  function renderIncomingInviteModal(invite) {
+    const myRole = userProfile ? userProfile.role : "";
+    const isSender = invite.sender === myRole;
+    document.getElementById("incoming-invite-sender").textContent =
+      isSender ? "你發起的集合邀請" : `${invite.sender} 呼叫你一起烤吐司！`;
+    document.getElementById("incoming-invite-msg").textContent = invite.message || "";
+    document.getElementById("incoming-invite-rsvp").innerHTML = buildRsvpChipsHtml(invite.responses);
+    document.getElementById("incoming-reply-actions").style.display = isSender ? "none" : "grid";
+    document.getElementById("btn-end-invite").style.display = isSender ? "block" : "none";
+  }
+
+  function dismissIncomingInviteModal() {
+    if (activeInvite && activeInvite.id) {
+      dismissedInviteId = activeInvite.id;
+      localStorage.setItem(DISMISSED_INVITE_KEY, dismissedInviteId);
+    }
+    document.getElementById("invite-incoming-modal").classList.remove("show");
+  }
+
+  function respondToInvite(status) {
+    if (!activeInvite || !inviteRef || !userProfile || !userProfile.role) return;
+    dismissedInviteId = activeInvite.id;
+    localStorage.setItem(DISMISSED_INVITE_KEY, dismissedInviteId);
+
+    const textMap = { join: "已回覆「我來了！」", wait: "已回覆「晚點到」", pass: "已回覆「先 pass」" };
+    inviteRef.child(`responses/${userProfile.role}`).set({
+      status: status,
+      time: nowTimeStr()
+    }).then(() => {
+      document.getElementById("invite-incoming-modal").classList.remove("show");
+      showToast(textMap[status] || "已送出回覆");
+    });
+  }
+
+  function cancelActiveInvite() {
+    if (!inviteRef) return;
+    inviteRef.remove().then(() => {
+      document.getElementById("invite-incoming-modal").classList.remove("show");
+      showToast("已結束這次邀請");
+    });
   }
 
   function showToast(msg, type = "default") {
@@ -2575,3 +3102,47 @@
 </script>
 </body>
 </html>
+'''
+
+with open("index_2.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+# Validate script extraction & syntax check
+import re, subprocess, shutil
+scripts = re.findall(r"<script>([\s\S]*?)</script>", html_content)
+print(f"File written: index_2.html ({len(html_content)} chars, {html_content.count(chr(10))+1} lines)")
+print(f"Inline scripts found: {len(scripts)}")
+
+# Check all onclick handlers exist as function definitions
+onclicks = set(re.findall(r'onclick="[^"]*?([a-zA-Z_$][\w$]*)\s*\(', html_content))
+# Also grab all function calls inside onclicks
+all_onclick_strs = re.findall(r'onclick="([^"]*)"', html_content)
+called_fns = set()
+for s in all_onclick_strs:
+    for m in re.findall(r'\b([a-zA-Z_$][\w$]*)\s*\(', s):
+        if m not in ('stopPropagation', 'Date', 'now'):
+            called_fns.add(m)
+
+defined_fns = set(re.findall(r'function\s+([a-zA-Z_$][\w$]*)\s*\(', scripts[0]))
+missing_fns = called_fns - defined_fns
+print("Onclick functions missing:", missing_fns)
+
+# Check all getElementById calls exist in HTML
+ids_in_html = set(re.findall(r'\bid="([^"]+)"', html_content))
+ids_in_js = set(re.findall(r'getElementById\("([^"]+)"\)', scripts[0]))
+missing_ids = ids_in_js - ids_in_html
+print("DOM IDs referenced in JS but missing in HTML:", missing_ids)
+
+# Check JS syntax with node if available
+if shutil.which("node"):
+    with open("/tmp/check_script.js", "w", encoding="utf-8") as jf:
+        jf.write(scripts[0])
+    res = subprocess.run(["node", "--check", "/tmp/check_script.js"], capture_output=True, text=True)
+    print("Node syntax check returncode:", res.returncode)
+    if res.stderr:
+        print("Node stderr:", res.stderr)
+else:
+    print("Node not installed; checking brace/paren balance via Python")
+    js = scripts[0]
+    for o, c in [('{', '}'), ('(', ')'), ('[', ']')]:
+        print(f"{o}/{c}: {js.count(o)} vs {js.count(c)}")
