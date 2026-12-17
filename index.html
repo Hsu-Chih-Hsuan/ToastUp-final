@@ -1145,8 +1145,10 @@
           </clipPath>
         </defs>
 
-        <!-- 第三幕：家人靠在一起的奶油黃暖光 -->
-        <circle class="family-warm-glow" cx="160" cy="134" r="92" fill="url(#warmFamilyGlow)" />
+        <!-- 第三幕：家人靠在一起的奶油黃暖光（裁切於餐桌線上方） -->
+<g clip-path="url(#aboveTableClip)">
+  <circle class="family-warm-glow" cx="160" cy="134" r="120" fill="url(#warmFamilyGlow)" />
+</g>
 
         <!-- 第三幕：三顆獨立定位、絕不重疊的愛心（外層 translate 定位，內層執行飄浮） -->
         <g transform="translate(82, 76)">
@@ -1629,6 +1631,7 @@
   let currentPendingTask = null;
   let selectedTransferTarget = "";
   let toastTimer = null;
+  let isFamilyDataLoaded = false; // 新增：確認 Firebase 已抓回該家庭原本的資料
 
   // ================= 暖心互動開機動畫控制（不自動跳轉） =================
   function dismissSplashScreen() {
@@ -1827,6 +1830,10 @@
     closeSetupModal();
 
     applyUserProfile();
+    if (currentPendingTask) {
+      currentPendingTask.selectedMembers = [name];
+      renderParticipants(currentPendingTask.selectedMembers, currentPendingTask.peopleCount);
+    }
     connectToFamilyDatabase(code, name);
     showToast(`✅ 已登入「${name}」（家庭：${code}）`);
   }
@@ -1844,6 +1851,7 @@
 
   // ================= 連接 Firebase 並動態註冊該成員 =================
   function connectToFamilyDatabase(familyCode, myName) {
+    isFamilyDataLoaded = false;
     if (isCloudConnected && db) {
       if (familyRef) familyRef.off();
       familyRef = db.ref(`groups_v2/${familyCode}`);
@@ -1857,6 +1865,7 @@
           members[myName] = 0;
         }
 
+        isFamilyDataLoaded = true;
         familyData = {
           members: members,
           claimedIds: val.claimedIds ? Object.values(val.claimedIds) : [],
@@ -1864,11 +1873,16 @@
         };
         refreshAllUI(false);
 
-        if (currentPendingTask && familyData.claimedIds.includes(currentPendingTask.id)) {
+        if (currentPendingTask) {
           const btn = document.getElementById("btn-claim");
-          if (btn && !btn.disabled) {
-            btn.disabled = true;
-            document.getElementById("claim-btn-text").textContent = "此卡片已被領取過";
+          if (btn) {
+            if (familyData.claimedIds.includes(currentPendingTask.id)) {
+              btn.disabled = true;
+              document.getElementById("claim-btn-text").textContent = "此卡片已被領取過";
+            } else {
+              btn.disabled = false;
+              document.getElementById("claim-btn-text").textContent = `完成任務 +${currentPendingTask.pts} 點`;
+            }
           }
         }
       });
@@ -1879,6 +1893,7 @@
         familyData.members[myName] = 0;
         saveFamilyDataToStorage();
       }
+      isFamilyDataLoaded = true;
       refreshAllUI(false);
     }
   }
@@ -1916,6 +1931,9 @@
     renderTransferMemberAvatars();
     renderTransferHistory();
     updateTransferBalanceState();
+    if (currentPendingTask) {
+      renderParticipants(currentPendingTask.selectedMembers, currentPendingTask.peopleCount);
+    }
   }
 
   function buildToastSliceSvg() {
@@ -2145,7 +2163,16 @@
 
   function claimTaskPoints() {
     if (!currentPendingTask || familyData.claimedIds.includes(currentPendingTask.id)) return;
-    if (!currentPendingTask.selectedMembers.length) return showToast("請先登入你的帳號！", "error");
+    if (!userProfile || !userProfile.role) {
+      openSetupModal(false);
+      return showToast("請先登入你的帳號！", "error");
+    }
+    if (isCloudConnected && !isFamilyDataLoaded) {
+      return showToast("正在同步家庭資料，請稍候 1 秒再按！", "error");
+    }
+    if (!currentPendingTask.selectedMembers.includes(userProfile.role)) {
+      currentPendingTask.selectedMembers.unshift(userProfile.role);
+    }
 
     const oldMyPts = getMyPoints();
     const earnedPts = currentPendingTask.pts;
