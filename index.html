@@ -655,9 +655,124 @@
       border-radius: 26px;
       padding: 24px 20px;
       width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
       position: relative;
       box-shadow: 0 12px 32px rgba(86, 57, 45, 0.18);
       animation: fadeInUp 0.35s ease;
+    }
+    /* 登入彈窗：通知開啟滑桿卡片 */
+    .notify-gate-card {
+      background: #FAF8F5;
+      border: 1.5px solid #E5DFD4;
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .notify-gate-card.enabled {
+      background: #FDF6F3;
+      border-color: var(--toast-orange);
+    }
+    .notify-gate-card.error {
+      background: #FFF5F4;
+      border-color: var(--alert-red);
+    }
+    .notify-gate-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .notify-gate-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .notify-gate-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--toast-brown);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .notify-req-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: #FFF;
+      background: var(--toast-orange);
+      padding: 1px 6px;
+      border-radius: 99px;
+      line-height: 1.4;
+    }
+    .notify-gate-card.enabled .notify-req-badge {
+      background: #4CAF50;
+    }
+    .notify-gate-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .notify-gate-hint {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed #E5DFD4;
+      line-height: 1.4;
+    }
+    .notify-gate-card.enabled .notify-gate-hint {
+      color: #2B6E36;
+      border-top-color: #EBC8BA;
+    }
+    .notify-gate-card.error .notify-gate-hint {
+      color: var(--alert-red);
+      border-top-color: #F3B7AF;
+    }
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background-color: #D5CCC3;
+      border-radius: 99px;
+      transition: background-color 0.24s ease;
+    }
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      top: 3px;
+      background-color: #FFFFFF;
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(86, 57, 45, 0.22);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: var(--toast-orange);
+    }
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(20px);
+    }
+    .toggle-switch input:focus-visible + .toggle-slider {
+      box-shadow: 0 0 0 3px rgba(194, 96, 66, 0.25);
     }
     .setup-title { font-size: 18px; font-weight: 900; text-align: center; margin-bottom: 14px; }
     .mode-switch {
@@ -1146,17 +1261,6 @@
       transition: transform 0.15s ease;
     }
     .invite-trigger-btn:active { transform: scale(0.97); }
-    .notify-optin-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 11px;
-      font-weight: 600;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-      cursor: pointer;
-      align-self: center;
-    }
     .active-invite-banner {
       background: #FDF6EE;
       border: 1.5px solid #EED5BE;
@@ -1487,8 +1591,27 @@
         </div>
       </div>
 
-      <button class="claim-btn" style="width:100%; justify-content:center;" onclick="saveUserBinding()">
-        登入並開始使用
+      <div class="notify-gate-card" id="notify-gate-card">
+        <div class="notify-gate-row">
+          <div class="notify-gate-info">
+            <div class="notify-gate-title">
+              <span>🔔 開啟邀請通知</span>
+              <span class="notify-req-badge" id="notify-req-badge">必開</span>
+            </div>
+            <div class="notify-gate-desc">家人揪烤吐司時，第一時間收到提醒</div>
+          </div>
+          <label class="toggle-switch" aria-label="開啟邀請通知">
+            <input type="checkbox" id="setup-notify-toggle" onchange="handleSetupNotifyToggle(this)" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="notify-gate-hint" id="notify-gate-hint">
+          請先向右開啟通知滑桿，才能登入使用
+        </div>
+      </div>
+
+      <button type="button" class="claim-btn" id="btn-setup-login" style="width:100%; justify-content:center;" onclick="saveUserBinding()" disabled>
+        請先開啟通知後登入
       </button>
     </div>
   </div>
@@ -1588,9 +1711,6 @@
           🔔 揪家人一起烤吐司
         </button>
         <div class="active-invite-banner" id="active-invite-banner" onclick="openActiveInviteDetail()"></div>
-        <button type="button" class="notify-optin-btn" id="notify-optin-btn" style="display:none;" onclick="enableBrowserNotify()">
-          開啟背景通知提醒
-        </button>
       </div>
     </div>
 
@@ -1837,6 +1957,7 @@
 
   let userProfile = JSON.parse(localStorage.getItem(USER_PROFILE_KEY)) || null;
   let currentSetupMode = "create";
+  let setupNotifyReady = false;
 
   let familyData = {
     members: {},
@@ -1918,7 +2039,6 @@
     document.addEventListener("pointerdown", unlockInviteAudio, { once: true });
 
     renderGifts("all");
-    updateNotifyOptInButton();
     if (!userProfile || !userProfile.role || !userProfile.familyCode) {
       openSetupModal(false);
     } else {
@@ -2052,6 +2172,7 @@
   function openSetupModal(allowClose = false) {
     document.getElementById("setup-close-btn").style.display = allowClose ? "block" : "none";
     switchSetupMode("create");
+    syncSetupNotifyToggleState();
     document.getElementById("setup-modal").classList.add("show");
   }
 
@@ -2067,6 +2188,10 @@
     const name = sanitizeName(document.getElementById("input-user-name").value);
     const code = sanitizeName(document.getElementById("input-family-code").value).toUpperCase();
 
+    if (!setupNotifyReady) {
+      triggerNotifyCardShake();
+      return showToast("請先滑動開啟「邀請通知」後再登入！", "error");
+    }
     if (!name) return showToast("請先輸入你的名字或稱謂！", "error");
     if (!code) return showToast("請輸入家庭代碼！", "error");
 
@@ -2871,34 +2996,138 @@
     } catch (e) {}
   }
 
-  function updateNotifyOptInButton() {
-    const btn = document.getElementById("notify-optin-btn");
-    if (!btn) return;
-    if (typeof Notification !== "undefined" && Notification.permission === "default") {
-      btn.style.display = "inline-block";
+  function triggerNotifyCardShake() {
+    const card = document.getElementById("notify-gate-card");
+    if (!card) return;
+    card.classList.remove("shake");
+    void card.offsetWidth;
+    card.classList.add("shake");
+  }
+
+  function updateSetupNotifyUI(state, hintText) {
+    const card = document.getElementById("notify-gate-card");
+    const toggle = document.getElementById("setup-notify-toggle");
+    const badge = document.getElementById("notify-req-badge");
+    const hint = document.getElementById("notify-gate-hint");
+    const loginBtn = document.getElementById("btn-setup-login");
+    if (!card || !toggle || !badge || !hint || !loginBtn) return;
+
+    card.classList.remove("enabled", "error");
+    if (state === "enabled") {
+      setupNotifyReady = true;
+      toggle.checked = true;
+      card.classList.add("enabled");
+      badge.textContent = "已開啟";
+      hint.textContent = hintText || "✅ 已允許通知，家人揪團時會立即提醒你";
+      loginBtn.disabled = false;
+      loginBtn.textContent = "登入並開始使用";
+    } else if (state === "error") {
+      setupNotifyReady = false;
+      toggle.checked = false;
+      card.classList.add("error");
+      badge.textContent = "必開";
+      hint.textContent = hintText || "尚未開啟通知權限，請改為「允許」後再滑動開啟";
+      loginBtn.disabled = true;
+      loginBtn.textContent = "請先開啟通知後登入";
     } else {
-      btn.style.display = "none";
+      setupNotifyReady = false;
+      toggle.checked = false;
+      badge.textContent = "必開";
+      hint.textContent = hintText || "請先向右開啟通知滑桿，才能登入使用";
+      loginBtn.disabled = true;
+      loginBtn.textContent = "請先開啟通知後登入";
     }
   }
 
-  function enableBrowserNotify() {
-    unlockInviteAudio();
-    if (typeof Notification === "undefined") {
-      return showToast("此瀏覽器不支援背景通知，保持畫面開啟仍可收到即時邀請！");
-    }
-    Notification.requestPermission().then((perm) => {
-      updateNotifyOptInButton();
-      if (perm === "granted") {
-        showToast("✅ 已開啟通知提醒！切到背景也能提示你");
+  function syncSetupNotifyToggleState() {
+    if (typeof Notification !== "undefined") {
+      if (Notification.permission === "granted") {
+        updateSetupNotifyUI("enabled", "✅ 瀏覽器已允許通知，可直接登入");
+      } else if (Notification.permission === "denied") {
+        updateSetupNotifyUI("error", "瀏覽器目前已封鎖通知，請至網址列旁的「網站設定」改為允許後再開啟。");
       } else {
-        showToast("尚未允許通知，仍可在頁面內收到即時彈窗");
+        updateSetupNotifyUI("off", "請先向右開啟通知滑桿，才能登入使用");
       }
-    });
+    } else {
+      updateSetupNotifyUI("off", "此環境不支援背景推播，向右開啟即可啟用頁內音效與震動提醒並登入");
+    }
+  }
+
+  function handleSetupNotifyToggle(input) {
+    unlockInviteAudio();
+    if (!input.checked) {
+      updateSetupNotifyUI("off", "請先向右開啟通知滑桿，才能登入使用");
+      return;
+    }
+
+    if (typeof Notification === "undefined") {
+      updateSetupNotifyUI("enabled", "ℹ️ 此瀏覽器不支援背景推播，已改為啟用頁內音效與震動提醒");
+      return;
+    }
+
+    if (Notification.permission === "granted") {
+      updateSetupNotifyUI("enabled", "✅ 已允許通知，家人揪團時會立即提醒你");
+      return;
+    }
+
+    if (Notification.permission === "denied") {
+      updateSetupNotifyUI("error", "瀏覽器已封鎖通知，請點網址列旁的網站設定改為「允許」，再重新切換滑桿。");
+      triggerNotifyCardShake();
+      showToast("請先在瀏覽器設定中允許通知權限！", "error");
+      return;
+    }
+
+    // 請求瀏覽器通知權限（相容 Promise 與舊版 callback，避免重複觸發）
+    let permHandled = false;
+    const onPermResult = (perm) => {
+      if (permHandled) return;
+      permHandled = true;
+      if (perm === "granted") {
+        updateSetupNotifyUI("enabled", "✅ 已允許通知，家人揪團時會立即提醒你");
+        showToast("🔔 已開啟邀請通知提醒！");
+      } else if (perm === "denied") {
+        updateSetupNotifyUI("error", "你剛剛拒絕了通知權限，請至網址列網站設定改為「允許」後再開啟。");
+        triggerNotifyCardShake();
+        showToast("需允許通知權限才能登入喔！", "error");
+      } else {
+        updateSetupNotifyUI("off", "尚未選擇允許通知，請再切換一次滑桿並點選「允許」");
+        triggerNotifyCardShake();
+      }
+    };
+
+    try {
+      const maybePromise = Notification.requestPermission(onPermResult);
+      if (maybePromise && typeof maybePromise.then === "function") {
+        maybePromise.then(onPermResult).catch(() => {
+          updateSetupNotifyUI("error", "無法開啟通知權限，請確認網站設定或改用支援通知的瀏覽器。");
+        });
+      }
+    } catch (e) {
+      updateSetupNotifyUI("enabled", "ℹ️ 已啟用頁內音效與震動提醒");
+    }
+  }
+
+  function requestNotifyQuietlyOnInvite() {
+    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      let handled = false;
+      const onPerm = (perm) => {
+        if (handled) return;
+        handled = true;
+        if (perm === "granted") showToast("🔔 已開啟通知提醒！");
+      };
+      try {
+        const res = Notification.requestPermission(onPerm);
+        if (res && typeof res.then === "function") {
+          res.then(onPerm).catch(() => {});
+        }
+      } catch (e) {}
+    }
   }
 
   function openInviteComposeModal() {
     if (!userProfile || !userProfile.role) return openSetupModal(false);
     unlockInviteAudio();
+    requestNotifyQuietlyOnInvite();
     document.getElementById("invite-custom-msg").value = "";
     document.getElementById("invite-compose-modal").classList.add("show");
   }
@@ -3102,47 +3331,3 @@
 </script>
 </body>
 </html>
-'''
-
-with open("index_2.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
-
-# Validate script extraction & syntax check
-import re, subprocess, shutil
-scripts = re.findall(r"<script>([\s\S]*?)</script>", html_content)
-print(f"File written: index_2.html ({len(html_content)} chars, {html_content.count(chr(10))+1} lines)")
-print(f"Inline scripts found: {len(scripts)}")
-
-# Check all onclick handlers exist as function definitions
-onclicks = set(re.findall(r'onclick="[^"]*?([a-zA-Z_$][\w$]*)\s*\(', html_content))
-# Also grab all function calls inside onclicks
-all_onclick_strs = re.findall(r'onclick="([^"]*)"', html_content)
-called_fns = set()
-for s in all_onclick_strs:
-    for m in re.findall(r'\b([a-zA-Z_$][\w$]*)\s*\(', s):
-        if m not in ('stopPropagation', 'Date', 'now'):
-            called_fns.add(m)
-
-defined_fns = set(re.findall(r'function\s+([a-zA-Z_$][\w$]*)\s*\(', scripts[0]))
-missing_fns = called_fns - defined_fns
-print("Onclick functions missing:", missing_fns)
-
-# Check all getElementById calls exist in HTML
-ids_in_html = set(re.findall(r'\bid="([^"]+)"', html_content))
-ids_in_js = set(re.findall(r'getElementById\("([^"]+)"\)', scripts[0]))
-missing_ids = ids_in_js - ids_in_html
-print("DOM IDs referenced in JS but missing in HTML:", missing_ids)
-
-# Check JS syntax with node if available
-if shutil.which("node"):
-    with open("/tmp/check_script.js", "w", encoding="utf-8") as jf:
-        jf.write(scripts[0])
-    res = subprocess.run(["node", "--check", "/tmp/check_script.js"], capture_output=True, text=True)
-    print("Node syntax check returncode:", res.returncode)
-    if res.stderr:
-        print("Node stderr:", res.stderr)
-else:
-    print("Node not installed; checking brace/paren balance via Python")
-    js = scripts[0]
-    for o, c in [('{', '}'), ('(', ')'), ('[', ']')]:
-        print(f"{o}/{c}: {js.count(o)} vs {js.count(c)}")
