@@ -1304,11 +1304,9 @@
       background: #EFECE6;
       color: var(--toast-brown);
     }
-    .rsvp-chip.join { background: #E4F5E6; color: #2B6E36; }
-    .rsvp-chip.wait { background: #FFF4D6; color: #8A6200; }
-    .rsvp-chip.pass { background: #F2ECEA; color: #8C7B6E; }
+    .rsvp-chip.agree { background: #E4F5E6; color: #2B6E36; }
+    .rsvp-chip.decline { background: #F4E6E3; color: #9C4233; }
 
-    #invite-compose-modal,
     #invite-incoming-modal {
       position: fixed;
       inset: 0;
@@ -1322,7 +1320,6 @@
       padding: 20px;
       z-index: 920;
     }
-    #invite-compose-modal.show,
     #invite-incoming-modal.show { display: flex; }
     .invite-modal-card {
       background: var(--card-white);
@@ -1340,39 +1337,109 @@
       color: var(--toast-brown);
       margin-bottom: 6px;
     }
-    .invite-incoming-text {
-      text-align: center;
-      font-size: 14px;
+    .invite-countdown-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 8px 0 16px;
+    }
+    .invite-countdown-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #FFF4D6;
+      color: var(--toast-brown);
+      border: 1px solid #EED5BE;
+      border-radius: 99px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .invite-countdown-pill.urgent {
+      background: #FDECEA;
+      color: var(--alert-red);
+      border-color: #F2C0BA;
+    }
+    .invite-points-hint {
+      font-size: 11px;
       font-weight: 700;
       color: var(--toast-orange);
-      background: #FDF4EE;
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 14px;
-      line-height: 1.5;
     }
     .invite-reply-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
-      margin-top: 14px;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
     }
     .invite-reply-btn {
       border: 1.5px solid #D8CFC4;
       background: #FAF8F5;
       color: var(--toast-brown);
       border-radius: 14px;
-      padding: 10px 4px;
-      font-size: 12px;
+      padding: 13px 8px;
+      font-size: 14px;
       font-weight: 800;
       cursor: pointer;
+      transition: transform 0.12s ease;
     }
-    .invite-reply-btn.primary {
+    .invite-reply-btn.agree {
       background: var(--toast-orange);
       border-color: var(--toast-orange);
       color: #FFF;
+      box-shadow: 0 4px 10px rgba(194, 96, 66, 0.25);
+    }
+    .invite-reply-btn.decline {
+      background: #F4F2EA;
+      border-color: #D8CFC4;
+      color: var(--text-muted);
     }
     .invite-reply-btn:active { transform: scale(0.95); }
+    .invite-locked-tip {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #FAF8F5;
+      border-radius: 12px;
+      padding: 10px 12px;
+      line-height: 1.45;
+    }
+
+    /* 開場畫面右上角音效控制與重播膠囊 */
+    .splash-sound-controls {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 12;
+    }
+    .splash-sound-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 99px;
+      border: 1.5px solid rgba(86, 57, 45, 0.2);
+      background: rgba(255, 253, 247, 0.88);
+      color: var(--toast-brown);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+    .splash-sound-btn.muted { opacity: 0.62; }
+    .splash-sound-btn:active { transform: scale(0.95); }
+    .splash-sound-btn.icon-only {
+      padding: 6px 9px;
+    }
   </style>
 </head>
 <body>
@@ -1380,6 +1447,24 @@
 <div class="app-container">
   <!-- 1. 暖心互動開機畫面（停留不自動跳轉，右下角附「跳過」） -->
   <div id="splash-screen" class="playing">
+    <!-- 右上角音效開關與重播（瀏覽器擋自動播放時，點一下即可解鎖並同步播放拉桿／叮咚／啵啵啵音效） -->
+    <div class="splash-sound-controls" id="splash-sound-controls">
+      <button type="button" class="splash-sound-btn" id="splash-sound-btn" onclick="toggleSplashSound()" aria-label="切換開場音效">
+        <svg id="splash-sound-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <span id="splash-sound-label">點我開音效</span>
+      </button>
+      <button type="button" class="splash-sound-btn icon-only" id="splash-replay-btn" onclick="replaySplashAnimation()" aria-label="重播開場動畫與音效" title="重播動畫與音效">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="1 4 1 10 7 10"></polyline>
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+        </svg>
+      </button>
+    </div>
+
     <div class="splash-stage-wrap">
       <div class="splash-brand-header">
         <div class="splash-title">ToastUP</div>
@@ -1609,52 +1694,27 @@
     </div>
   </div>
 
-  <!-- 4. 發起家庭邀請彈窗 -->
-  <div id="invite-compose-modal">
-    <div class="invite-modal-card">
-      <button class="close-btn" onclick="closeInviteComposeModal()">✕</button>
-      <div class="setup-title" style="margin-bottom:6px;">呼叫家人集合！</div>
-      <div class="sub-subtitle" style="margin-bottom:14px;">送出後，同家庭成員手機會收到即時邀請通知</div>
-
-      <div class="input-group" style="margin-bottom:12px;">
-        <label class="input-label">快速選擇邀請內容</label>
-        <div class="quick-chips" id="invite-preset-chips">
-          <span class="quick-chip active" onclick="selectInvitePreset(this, '現在一起來烤吐司！放下手機聊聊天')">烤吐司集合</span>
-          <span class="quick-chip" onclick="selectInvitePreset(this, '晚餐後一起專注 15 分鐘吧！')">飯後專注 15 分</span>
-          <span class="quick-chip" onclick="selectInvitePreset(this, '快來客廳一起做任務集點！')">客廳集點</span>
-          <span class="quick-chip" onclick="selectInvitePreset(this, '睡前聊聊天，不滑手機 10 分鐘')">睡前聊天</span>
-        </div>
-      </div>
-
-      <div class="input-group">
-        <label class="input-label">或自訂一句話（最多 40 字）</label>
-        <input type="text" id="invite-custom-msg" class="text-input" maxlength="40" placeholder="例如：我在餐桌等大家囉～" />
-      </div>
-
-      <button class="claim-btn" style="width:100%; justify-content:center;" onclick="sendFamilyInvite()">
-        立即發送邀請給家人
-      </button>
-    </div>
-  </div>
-
-  <!-- 5. 收到邀請 / 查看即時回覆彈窗 -->
+  <!-- 4. 收到限時烤吐司邀請 / 查看即時狀態彈窗 -->
   <div id="invite-incoming-modal">
     <div class="invite-modal-card">
       <button class="close-btn" onclick="dismissIncomingInviteModal()">✕</button>
       <div class="invite-incoming-sender" id="incoming-invite-sender">家人揪你一起烤吐司！</div>
-      <div class="invite-incoming-text" id="incoming-invite-msg"></div>
+      <div class="invite-countdown-row">
+        <span class="invite-countdown-pill" id="invite-countdown-modal">剩餘 05:00</span>
+        <span class="invite-points-hint">發起人 +10 · 同意 +5</span>
+      </div>
 
       <div class="participants-label" style="margin-bottom:8px;">大家目前的回覆</div>
       <div class="invite-rsvp-row" id="incoming-invite-rsvp" style="justify-content:center;"></div>
 
       <div class="invite-reply-grid" id="incoming-reply-actions">
-        <button type="button" class="invite-reply-btn primary" onclick="respondToInvite('join')">我來了</button>
-        <button type="button" class="invite-reply-btn" onclick="respondToInvite('wait')">晚點到</button>
-        <button type="button" class="invite-reply-btn" onclick="respondToInvite('pass')">先 pass</button>
+        <button type="button" class="invite-reply-btn agree" onclick="respondToInvite('agree')">同意 (+5)</button>
+        <button type="button" class="invite-reply-btn decline" onclick="respondToInvite('decline')">不同意</button>
       </div>
+      <div class="invite-locked-tip" id="incoming-locked-tip" style="display:none;"></div>
 
       <button type="button" class="logout-btn" id="btn-end-invite" style="display:none; margin-top:14px; margin-bottom:0;" onclick="cancelActiveInvite()">
-        結束這次邀請
+        結束這次揪團
       </button>
     </div>
   </div>
@@ -1699,7 +1759,7 @@
       </div>
       <div class="family-members-grid" id="family-members-grid"></div>
       <div class="invite-board-actions">
-        <button type="button" class="invite-trigger-btn" onclick="openInviteComposeModal()">
+        <button type="button" class="invite-trigger-btn" onclick="startQuickToastInvite()">
           揪家人一起烤吐司
         </button>
         <div class="active-invite-banner" id="active-invite-banner" onclick="openActiveInviteDetail()"></div>
@@ -1960,23 +2020,282 @@
   let familyRef = null;
   let isFamilyDataLoaded = false;
 
-  const INVITE_EXPIRE_MS = 10 * 60 * 1000; // 邀請有效時間 10 分鐘
+  const INVITE_EXPIRE_MS = 5 * 60 * 1000; // 揪團有效時間 5 分鐘
+  const INVITE_SENDER_PTS = 10;           // 至少 1 位家人同意時，發起人 +10 點
+  const INVITE_AGREE_PTS = 5;             // 每位時間內點「同意」的家人 +5 點
   const DISMISSED_INVITE_KEY = "toastup_dismissed_invite_id";
+  const LAST_SENDER_AWARD_KEY = "toastup_last_sender_award_id";
+  const SOUND_MUTED_KEY = "toastup_sound_muted";
+
   let inviteRef = null;
   let activeInvite = null;
   let inviteExpireTimer = null;
-  let selectedInvitePreset = "現在一起來烤吐司！放下手機聊聊天";
+  let inviteCountdownTimer = null;
   let lastNotifiedInviteId = null;
   let dismissedInviteId = localStorage.getItem(DISMISSED_INVITE_KEY) || "";
+  let lastInitiatorAwardToastId = localStorage.getItem(LAST_SENDER_AWARD_KEY) || "";
   let inviteAudioCtx = null;
+  let soundMuted = localStorage.getItem(SOUND_MUTED_KEY) === "1";
+  let splashSoundTimers = [];
 
   let html5QrCode = null;
   let currentPendingTask = null;
   let selectedTransferTarget = "";
   let toastTimer = null;
 
+  // ================= 烤吐司機可愛音效引擎（Web Audio API，免外部音檔） =================
+  const SOUND_ICON_ON = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`;
+  const SOUND_ICON_OFF = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`;
+
+  function getToastAudioCtx() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!inviteAudioCtx) inviteAudioCtx = new AudioCtx();
+    return inviteAudioCtx;
+  }
+
+  function unlockInviteAudio() {
+    try {
+      const ctx = getToastAudioCtx();
+      if (!ctx) return null;
+      if (ctx.state === "suspended") {
+        ctx.resume().then(updateSplashSoundUI).catch(() => {});
+      }
+      updateSplashSoundUI();
+      return ctx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function canPlaySound() {
+    if (soundMuted) return false;
+    const ctx = getToastAudioCtx();
+    return !!(ctx && ctx.state === "running");
+  }
+
+  function updateSplashSoundUI() {
+    const btn = document.getElementById("splash-sound-btn");
+    const label = document.getElementById("splash-sound-label");
+    const icon = document.getElementById("splash-sound-icon");
+    if (!btn || !label || !icon) return;
+
+    const locked = !inviteAudioCtx || inviteAudioCtx.state !== "running";
+    btn.classList.toggle("muted", soundMuted);
+    if (soundMuted) {
+      label.textContent = "已靜音";
+      icon.innerHTML = SOUND_ICON_OFF;
+    } else if (locked) {
+      label.textContent = "點我開音效";
+      icon.innerHTML = SOUND_ICON_ON;
+    } else {
+      label.textContent = "音效開";
+      icon.innerHTML = SOUND_ICON_ON;
+    }
+  }
+
+  function clearSplashSoundTimers() {
+    splashSoundTimers.forEach(t => clearTimeout(t));
+    splashSoundTimers = [];
+  }
+
+  function toggleSplashSound() {
+    if (soundMuted) {
+      soundMuted = false;
+      localStorage.setItem(SOUND_MUTED_KEY, "0");
+      const ctx = getToastAudioCtx();
+      if (ctx && ctx.state !== "running") {
+        ctx.resume().then(() => {
+          updateSplashSoundUI();
+          replaySplashAnimation();
+        }).catch(() => updateSplashSoundUI());
+      } else {
+        updateSplashSoundUI();
+        replaySplashAnimation();
+      }
+      return;
+    }
+
+    const ctx = getToastAudioCtx();
+    if (!ctx) return showToast("此裝置不支援音效合成", "error");
+
+    if (ctx.state !== "running") {
+      ctx.resume().then(() => {
+        updateSplashSoundUI();
+        replaySplashAnimation();
+      }).catch(() => {});
+      return;
+    }
+
+    soundMuted = true;
+    localStorage.setItem(SOUND_MUTED_KEY, "1");
+    clearSplashSoundTimers();
+    updateSplashSoundUI();
+  }
+
+  // 1. 拉桿下壓機械「喀擦」聲（濾波白噪音 + 小彈簧悶響）
+  function playLeverClick(volume = 0.22) {
+    if (!canPlaySound()) return;
+    const ctx = inviteAudioCtx;
+    const now = ctx.currentTime;
+
+    const bufLen = Math.floor(ctx.sampleRate * 0.032);
+    const buffer = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1850, now);
+    filter.Q.setValueAtTime(2.6, now);
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(volume, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+    noise.connect(filter).connect(nGain).connect(ctx.destination);
+    noise.start(now);
+
+    const osc = ctx.createOscillator();
+    const oGain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(195, now);
+    osc.frequency.exponentialRampToValueAtTime(88, now + 0.055);
+    oGain.gain.setValueAtTime(volume * 0.72, now);
+    oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.connect(oGain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.065);
+  }
+
+  // 2. 烤吐司機單顆金屬鈴聲「叮！」（泛音模擬真實烤吐司機小鈴）
+  function playToasterBellNote(freq, delaySec = 0, vol = 0.16, duration = 0.78) {
+    if (!canPlaySound()) return;
+    const ctx = inviteAudioCtx;
+    const start = ctx.currentTime + delaySec;
+    const partials = [
+      { ratio: 1.0,  amp: 1.0,  decay: duration },
+      { ratio: 2.01, amp: 0.36, decay: duration * 0.55 },
+      { ratio: 3.12, amp: 0.18, decay: duration * 0.28 }
+    ];
+    partials.forEach(p => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq * p.ratio, start);
+      gain.gain.setValueAtTime(0.0008, start);
+      gain.gain.linearRampToValueAtTime(vol * p.amp, start + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + p.decay);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + p.decay + 0.02);
+    });
+  }
+
+  // 收到邀請專用：「叮咚！」
+  function playInviteChime() {
+    if (!inviteAudioCtx) unlockInviteAudio();
+    playToasterBellNote(1318.5, 0,    0.17, 0.72); // E6 叮
+    playToasterBellNote(1046.5, 0.17, 0.17, 0.85); // C6 咚
+  }
+
+  // 獲得點數 / 任務出爐：輕快上揚「叮叮叮！」
+  function playPointsChime() {
+    playToasterBellNote(1046.5, 0,    0.14, 0.45);
+    playToasterBellNote(1318.5, 0.09, 0.15, 0.52);
+    playToasterBellNote(1568.0, 0.18, 0.16, 0.74);
+  }
+
+  // 不同意：輕柔小「咚」
+  function playDeclineThump() {
+    if (!canPlaySound()) return;
+    const ctx = inviteAudioCtx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(145, now + 0.14);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  // 3. 吐司彈出可愛「啵！」聲
+  function playToastPopSound(pitch = 1.0, vol = 0.15) {
+    if (!canPlaySound()) return;
+    const ctx = inviteAudioCtx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(260 * pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(640 * pitch, now + 0.075);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  }
+
+  // 4. 軟綿落地「噗咚 / boing」彈性聲
+  function playSoftBoing(pitch = 1.0, vol = 0.08) {
+    if (!canPlaySound()) return;
+    const ctx = inviteAudioCtx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(210 * pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(135 * pitch, now + 0.045);
+    osc.frequency.exponentialRampToValueAtTime(185 * pitch, now + 0.10);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  }
+
+  // 5. 開場動畫完整音軌（精準對齊 CSS keyframes 秒數）
+  function scheduleSplashSounds() {
+    clearSplashSoundTimers();
+    if (!canPlaySound()) return;
+    const cues = [
+      { ms: 240,  fn: () => playLeverClick(0.10) },                       // leverAction 開始下壓
+      { ms: 445,  fn: () => playLeverClick(0.24) },                       // 38% 拉桿扣到底喀擦
+      { ms: 580,  fn: () => playToasterBellNote(1318.5, 0, 0.14, 0.52) }, // 烤吐司機「叮」
+      { ms: 670,  fn: () => playToasterBellNote(1046.5, 0, 0.15, 0.72) }, // 烤吐司機「咚」
+      // 四片吐司依序彈出：「啵！啵！啵！啵！」
+      { ms: 700,  fn: () => playToastPopSound(0.86, 0.14) },              // 爸爸 0.70s
+      { ms: 760,  fn: () => playToastPopSound(0.98, 0.14) },              // 媽媽 0.76s
+      { ms: 820,  fn: () => playToastPopSound(1.12, 0.14) },              // 孩子 0.82s
+      { ms: 880,  fn: () => playToastPopSound(1.26, 0.14) },              // 迷你圓吐司 0.88s
+      // 第一次軟綿壓扁落地（delay + 1.18s * 58%）
+      { ms: 1384, fn: () => playSoftBoing(0.90, 0.085) },
+      { ms: 1444, fn: () => playSoftBoing(1.00, 0.080) },
+      { ms: 1504, fn: () => playSoftBoing(1.14, 0.075) },
+      { ms: 1564, fn: () => playSoftBoing(1.28, 0.070) },
+      // 第二次輕柔回彈（delay + 1.18s * 82%）
+      { ms: 1668, fn: () => playSoftBoing(0.98, 0.042) },
+      { ms: 1728, fn: () => playSoftBoing(1.08, 0.040) },
+      { ms: 1788, fn: () => playSoftBoing(1.22, 0.038) },
+      { ms: 1848, fn: () => playSoftBoing(1.36, 0.035) }
+    ];
+    cues.forEach(c => {
+      splashSoundTimers.push(setTimeout(c.fn, c.ms));
+    });
+  }
+
   // ================= 暖心互動開機動畫控制（不自動跳轉） =================
   function dismissSplashScreen() {
+    clearSplashSoundTimers();
     const splash = document.getElementById("splash-screen");
     if (splash) splash.classList.add("hidden");
   }
@@ -1984,12 +2303,36 @@
   function replaySplashAnimation() {
     const splash = document.getElementById("splash-screen");
     if (!splash) return;
-    splash.classList.remove("hidden", "playing");
-    void splash.offsetWidth;
-    splash.classList.add("playing");
+    clearSplashSoundTimers();
+    const startVisualAndSound = () => {
+      updateSplashSoundUI();
+      splash.classList.remove("hidden", "playing");
+      void splash.offsetWidth;
+      splash.classList.add("playing");
+      scheduleSplashSounds();
+    };
+    const ctx = getToastAudioCtx();
+    if (!soundMuted && ctx && ctx.state === "suspended") {
+      ctx.resume().then(startVisualAndSound).catch(startVisualAndSound);
+    } else {
+      startVisualAndSound();
+    }
   }
 
   function bounceToastCharacter(slotEl, x, y) {
+    unlockInviteAudio();
+    const pitchMap = {
+      "toast-dad-slot": 0.88,
+      "toast-mom-slot": 1.00,
+      "toast-kid-slot": 1.14,
+      "toast-pet-slot": 1.30
+    };
+    let pitch = 1.05;
+    Object.entries(pitchMap).forEach(([cls, p]) => {
+      if (slotEl.classList.contains(cls)) pitch = p;
+    });
+    playToastPopSound(pitch, 0.14);
+
     const inner = slotEl.querySelector(".toast-char-inner");
     if (inner) {
       inner.classList.remove("tapped");
@@ -2028,7 +2371,12 @@
       statusText.innerHTML = `<span class="sync-dot offline" style="display:inline-block;vertical-align:middle;margin-right:6px;"></span><b>目前為單機模式</b>：請檢查網路連線狀態。`;
     }
 
-    document.addEventListener("pointerdown", unlockInviteAudio, { once: true });
+    document.addEventListener("pointerdown", (e) => {
+      if (e.target && e.target.closest && e.target.closest("#splash-sound-controls")) return;
+      if (!soundMuted) unlockInviteAudio();
+    }, { once: true });
+    updateSplashSoundUI();
+    scheduleSplashSounds();
 
     renderGifts("all");
     if (!userProfile || !userProfile.role || !userProfile.familyCode) {
@@ -2068,9 +2416,9 @@
       clearTimeout(inviteExpireTimer);
       inviteExpireTimer = null;
     }
+    stopInviteCountdown();
     activeInvite = null;
     lastNotifiedInviteId = null;
-    closeInviteComposeModal();
     document.getElementById("invite-incoming-modal").classList.remove("show");
     renderActiveInviteBanner();
 
@@ -2361,6 +2709,8 @@
   }
 
   function popHeaderToast() {
+    unlockInviteAudio();
+    playToastPopSound(1.12, 0.11);
     const icon = document.getElementById("header-toast-icon");
     icon.classList.remove("bounce");
     void icon.offsetWidth;
@@ -2580,6 +2930,7 @@
     const overlay = document.getElementById("reward-overlay");
     document.getElementById("reward-overlay-pts").textContent = `+${earnedPts} pts`;
     overlay.classList.add("show");
+    playPointsChime();
 
     setTimeout(() => {
       overlay.classList.remove("show");
@@ -2936,6 +3287,7 @@
       history: []
     };
     saveFamilyDataToStorage();
+    stopInviteCountdown();
     if (isCloudConnected && inviteRef) {
       inviteRef.remove();
     }
@@ -2956,36 +3308,6 @@
   function nowTimeStr() {
     const d = new Date();
     return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  }
-
-  function unlockInviteAudio() {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!inviteAudioCtx) inviteAudioCtx = new AudioCtx();
-      if (inviteAudioCtx.state === "suspended") inviteAudioCtx.resume();
-    } catch (e) {}
-  }
-
-  function playInviteChime() {
-    try {
-      if (!inviteAudioCtx) unlockInviteAudio();
-      if (!inviteAudioCtx || inviteAudioCtx.state !== "running") return;
-      const now = inviteAudioCtx.currentTime;
-      [659.25, 880].forEach((freq, i) => {
-        const osc = inviteAudioCtx.createOscillator();
-        const gain = inviteAudioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now + i * 0.16);
-        gain.gain.setValueAtTime(0.001, now + i * 0.16);
-        gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.16 + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.28);
-        osc.connect(gain);
-        gain.connect(inviteAudioCtx.destination);
-        osc.start(now + i * 0.16);
-        osc.stop(now + i * 0.16 + 0.3);
-      });
-    } catch (e) {}
   }
 
   function triggerNotifyCardShake() {
@@ -3124,48 +3446,83 @@
     }
   }
 
-  function openInviteComposeModal() {
+  function getInviteRemainingMs(invite) {
+    if (!invite || !invite.id || !invite.createdAt) return 0;
+    const expiresAt = invite.expiresAt || (invite.createdAt + INVITE_EXPIRE_MS);
+    return Math.max(0, expiresAt - Date.now());
+  }
+
+  function formatCountdown(ms) {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const m = String(Math.floor(totalSec / 60)).padStart(2, "0");
+    const s = String(totalSec % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function stopInviteCountdown() {
+    if (inviteCountdownTimer) {
+      clearInterval(inviteCountdownTimer);
+      inviteCountdownTimer = null;
+    }
+  }
+
+  function startInviteCountdown() {
+    stopInviteCountdown();
+    const tick = () => {
+      const rem = getInviteRemainingMs(activeInvite);
+      const text = `剩餘 ${formatCountdown(rem)}`;
+      const isUrgent = rem > 0 && rem <= 60 * 1000;
+      const modalEl = document.getElementById("invite-countdown-modal");
+      const bannerEl = document.getElementById("invite-countdown-banner");
+      if (modalEl) {
+        modalEl.textContent = text;
+        modalEl.classList.toggle("urgent", isUrgent);
+      }
+      if (bannerEl) {
+        bannerEl.textContent = text;
+        bannerEl.classList.toggle("urgent", isUrgent);
+      }
+      if (rem <= 0) {
+        stopInviteCountdown();
+        activeInvite = null;
+        document.getElementById("invite-incoming-modal").classList.remove("show");
+        renderActiveInviteBanner();
+      }
+    };
+    tick();
+    inviteCountdownTimer = setInterval(tick, 1000);
+  }
+
+  // 一鍵發起限時烤吐司揪團（免填留言，若已有進行中揪團則直接打開查看）
+  function startQuickToastInvite() {
     if (!userProfile || !userProfile.role) return openSetupModal(false);
     unlockInviteAudio();
     requestNotifyQuietlyOnInvite();
-    document.getElementById("invite-custom-msg").value = "";
-    document.getElementById("invite-compose-modal").classList.add("show");
-  }
 
-  function closeInviteComposeModal() {
-    document.getElementById("invite-compose-modal").classList.remove("show");
-  }
-
-  function selectInvitePreset(el, text) {
-    selectedInvitePreset = text;
-    document.querySelectorAll("#invite-preset-chips .quick-chip").forEach(c => c.classList.remove("active"));
-    el.classList.add("active");
-    document.getElementById("invite-custom-msg").value = "";
-  }
-
-  function sendFamilyInvite() {
-    if (!userProfile || !userProfile.role) return openSetupModal(false);
+    if (activeInvite && getInviteRemainingMs(activeInvite) > 0) {
+      return openActiveInviteDetail();
+    }
     if (!isCloudConnected || !inviteRef) {
       return showToast("單機模式無法通知其他手機，請確認已連線 Firebase！", "error");
     }
 
-    const custom = document.getElementById("invite-custom-msg").value.trim();
-    const message = custom || selectedInvitePreset;
+    const now = Date.now();
     const payload = {
-      id: `inv_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      id: `inv_${now}_${Math.floor(Math.random() * 1000)}`,
       sender: userProfile.role,
-      message: message,
-      createdAt: Date.now(),
-      responses: {
-        [userProfile.role]: { status: "join", time: nowTimeStr() }
-      }
+      createdAt: now,
+      expiresAt: now + INVITE_EXPIRE_MS,
+      initiatorAwarded: false,
+      awardedMembers: {},
+      responses: {}
     };
 
     lastNotifiedInviteId = payload.id;
     inviteRef.set(payload)
       .then(() => {
-        closeInviteComposeModal();
-        showToast("已發出邀請！其他家人手機會收到即時通知");
+        playLeverClick(0.20);
+        playToasterBellNote(1568.0, 0.08, 0.14, 0.65);
+        showToast(`已揪大家一起烤吐司！有人同意後你 +${INVITE_SENDER_PTS}、對方 +${INVITE_AGREE_PTS}`);
       })
       .catch(() => {
         showToast("發送失敗，請檢查網路或資料庫規則", "error");
@@ -3178,9 +3535,9 @@
       inviteExpireTimer = null;
     }
 
-    const remainingMs = (val && val.id && val.createdAt) ? (INVITE_EXPIRE_MS - (Date.now() - val.createdAt)) : 0;
-    const isFresh = remainingMs > 0;
-    if (!isFresh) {
+    const remainingMs = getInviteRemainingMs(val);
+    if (remainingMs <= 0) {
+      stopInviteCountdown();
       activeInvite = null;
       document.getElementById("invite-incoming-modal").classList.remove("show");
       renderActiveInviteBanner();
@@ -3188,16 +3545,18 @@
     }
 
     activeInvite = val;
+    startInviteCountdown();
     inviteExpireTimer = setTimeout(() => {
+      stopInviteCountdown();
       activeInvite = null;
       document.getElementById("invite-incoming-modal").classList.remove("show");
       renderActiveInviteBanner();
-    }, remainingMs + 200);
+    }, remainingMs + 250);
 
     renderActiveInviteBanner();
 
     const myRole = userProfile ? userProfile.role : "";
-    const isFromMe = val.sender === myRole;
+    const isFromMe = myRole && val.sender === myRole;
     const alreadyReplied = !!(val.responses && myRole && val.responses[myRole]);
     const incomingModal = document.getElementById("invite-incoming-modal");
 
@@ -3205,7 +3564,15 @@
       renderIncomingInviteModal(val);
     }
 
-    if (!isFromMe && !alreadyReplied && lastNotifiedInviteId !== val.id && dismissedInviteId !== val.id) {
+    // 發起人手機即時提示已獲得 +10 點（每場揪團只提示一次）
+    if (isFromMe && val.initiatorAwarded && lastInitiatorAwardToastId !== val.id) {
+      lastInitiatorAwardToastId = val.id;
+      localStorage.setItem(LAST_SENDER_AWARD_KEY, val.id);
+      playPointsChime();
+      showToast(`有人同意一起烤吐司！你獲得 +${INVITE_SENDER_PTS} 點`);
+    }
+
+    if (myRole && !isFromMe && !alreadyReplied && lastNotifiedInviteId !== val.id && dismissedInviteId !== val.id) {
       lastNotifiedInviteId = val.id;
       renderIncomingInviteModal(val);
       incomingModal.classList.add("show");
@@ -3221,8 +3588,8 @@
 
     if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
       try {
-        const n = new Notification(`ToastUP：${invite.sender} 呼叫你！`, {
-          body: invite.message,
+        const n = new Notification(`ToastUP：${invite.sender} 揪你烤吐司！`, {
+          body: `快在倒數結束前點「同意 (+${INVITE_AGREE_PTS})」或「不同意」`,
           tag: "toastup-family-invite",
           renotify: true
         });
@@ -3235,12 +3602,12 @@
   }
 
   function buildRsvpChipsHtml(responses) {
-    const labelMap = { join: "我來了", wait: "晚點到", pass: "先 pass" };
+    const labelMap = { agree: "同意", decline: "不同意" };
     const entries = Object.entries(responses || {});
-    if (!entries.length) return `<span class="rsvp-chip">等待家人回覆中...</span>`;
+    if (!entries.length) return `<span class="rsvp-chip">等待家人點擊同意／不同意</span>`;
     return entries.map(([name, info]) => {
-      const status = info && info.status ? info.status : "join";
-      const label = labelMap[status] || "已讀";
+      const status = info && info.status ? info.status : "agree";
+      const label = labelMap[status] || "已回覆";
       return `<span class="rsvp-chip ${escapeHtml(status)}">${escapeHtml(name)}：${label}</span>`;
     }).join("");
   }
@@ -3248,7 +3615,8 @@
   function renderActiveInviteBanner() {
     const banner = document.getElementById("active-invite-banner");
     if (!banner) return;
-    if (!activeInvite || (Date.now() - activeInvite.createdAt >= INVITE_EXPIRE_MS)) {
+    const rem = getInviteRemainingMs(activeInvite);
+    if (!activeInvite || rem <= 0) {
       banner.classList.remove("show");
       banner.innerHTML = "";
       return;
@@ -3256,22 +3624,22 @@
 
     const myRole = userProfile ? userProfile.role : "";
     const title = activeInvite.sender === myRole
-      ? `你發起了烤吐司邀請`
-      : `${escapeHtml(activeInvite.sender)} 揪大家集合！`;
+      ? `你發起的烤吐司揪團`
+      : `${escapeHtml(activeInvite.sender)} 揪大家烤吐司`;
+    const urgentCls = rem <= 60 * 1000 ? " urgent" : "";
 
     banner.innerHTML = `
       <div class="active-invite-top">
         <span>${title}</span>
-        <span style="font-size:11px; color:var(--toast-orange);">查看回覆 ›</span>
+        <span class="invite-countdown-pill${urgentCls}" id="invite-countdown-banner" style="padding:2px 8px;font-size:11px;">剩餘 ${formatCountdown(rem)}</span>
       </div>
-      <div class="active-invite-msg">${escapeHtml(activeInvite.message)}</div>
       <div class="invite-rsvp-row">${buildRsvpChipsHtml(activeInvite.responses)}</div>
     `;
     banner.classList.add("show");
   }
 
   function openActiveInviteDetail() {
-    if (!activeInvite) return;
+    if (!activeInvite || getInviteRemainingMs(activeInvite) <= 0) return;
     renderIncomingInviteModal(activeInvite);
     document.getElementById("invite-incoming-modal").classList.add("show");
   }
@@ -3279,11 +3647,37 @@
   function renderIncomingInviteModal(invite) {
     const myRole = userProfile ? userProfile.role : "";
     const isSender = invite.sender === myRole;
+    const myResp = invite.responses && myRole ? invite.responses[myRole] : null;
+    const rem = getInviteRemainingMs(invite);
+    const modalCountdown = document.getElementById("invite-countdown-modal");
+
     document.getElementById("incoming-invite-sender").textContent =
-      isSender ? "你發起的集合邀請" : `${invite.sender} 呼叫你一起烤吐司！`;
-    document.getElementById("incoming-invite-msg").textContent = invite.message || "";
+      isSender ? "你發起的烤吐司揪團" : `${invite.sender} 揪你一起烤吐司`;
+    if (modalCountdown) {
+      modalCountdown.textContent = `剩餘 ${formatCountdown(rem)}`;
+      modalCountdown.classList.toggle("urgent", rem > 0 && rem <= 60 * 1000);
+    }
     document.getElementById("incoming-invite-rsvp").innerHTML = buildRsvpChipsHtml(invite.responses);
-    document.getElementById("incoming-reply-actions").style.display = isSender ? "none" : "grid";
+
+    const actionsEl = document.getElementById("incoming-reply-actions");
+    const lockedEl = document.getElementById("incoming-locked-tip");
+    if (isSender) {
+      actionsEl.style.display = "none";
+      lockedEl.style.display = "block";
+      lockedEl.textContent = invite.initiatorAwarded
+        ? `已有家人同意，你已獲得 +${INVITE_SENDER_PTS} 點！`
+        : `只要有 1 位家人時間內點「同意」，你就能獲得 +${INVITE_SENDER_PTS} 點`;
+    } else if (myResp) {
+      actionsEl.style.display = "none";
+      lockedEl.style.display = "block";
+      lockedEl.textContent = myResp.status === "agree"
+        ? `你已點「同意」，獲得 +${INVITE_AGREE_PTS} 點！`
+        : "你已點「不同意」";
+    } else {
+      actionsEl.style.display = "grid";
+      lockedEl.style.display = "none";
+    }
+
     document.getElementById("btn-end-invite").style.display = isSender ? "block" : "none";
   }
 
@@ -3295,26 +3689,118 @@
     document.getElementById("invite-incoming-modal").classList.remove("show");
   }
 
+  function formatNowDateStr() {
+    const now = new Date();
+    return `${now.getMonth() + 1}/${now.getDate()} · ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  }
+
+  function awardInvitePoints(memberName, pts, title) {
+    if (!familyRef || !memberName || !pts) return;
+    familyRef.child(`members/${memberName}`).transaction(cur => (Number(cur) || 0) + pts);
+    familyRef.child("history").push({
+      type: "invite",
+      title: title,
+      date: formatNowDateStr(),
+      people: memberName,
+      pts: pts,
+      ts: Date.now()
+    });
+  }
+
   function respondToInvite(status) {
     if (!activeInvite || !inviteRef || !userProfile || !userProfile.role) return;
-    dismissedInviteId = activeInvite.id;
-    localStorage.setItem(DISMISSED_INVITE_KEY, dismissedInviteId);
+    if (status !== "agree" && status !== "decline") return;
 
-    const textMap = { join: "已回覆「我來了！」", wait: "已回覆「晚點到」", pass: "已回覆「先 pass」" };
-    inviteRef.child(`responses/${userProfile.role}`).set({
-      status: status,
-      time: nowTimeStr()
-    }).then(() => {
+    unlockInviteAudio();
+    const myRole = userProfile.role;
+    const targetInviteId = activeInvite.id;
+    if (activeInvite.sender === myRole) return;
+    if (getInviteRemainingMs(activeInvite) <= 0) {
+      return showToast("這場揪團已超過時間囉！", "error");
+    }
+
+    let txReason = "";
+    let awardSelf = false;
+    let awardSender = false;
+    let senderName = "";
+
+    inviteRef.transaction((current) => {
+      txReason = "";
+      awardSelf = false;
+      awardSender = false;
+      senderName = "";
+
+      if (!current) {
+        txReason = "missing";
+        return null;
+      }
+      if (current.id !== targetInviteId) {
+        txReason = "replaced";
+        return;
+      }
+      if (getInviteRemainingMs(current) <= 0) {
+        txReason = "expired";
+        return;
+      }
+      if (current.sender === myRole) {
+        txReason = "sender";
+        return;
+      }
+      if (!current.responses) current.responses = {};
+      if (!current.awardedMembers) current.awardedMembers = {};
+      if (current.responses[myRole]) {
+        txReason = "already";
+        return;
+      }
+
+      senderName = current.sender || "";
+      current.responses[myRole] = { status: status, time: nowTimeStr() };
+
+      if (status === "agree") {
+        if (!current.awardedMembers[myRole]) {
+          current.awardedMembers[myRole] = true;
+          awardSelf = true;
+        }
+        if (!current.initiatorAwarded && senderName && senderName !== myRole) {
+          current.initiatorAwarded = true;
+          awardSender = true;
+        }
+      }
+      return current;
+    }, (error, committed) => {
+      if (error) {
+        return showToast("回覆失敗，請檢查網路後再試", "error");
+      }
+      if (!committed || txReason !== "") {
+        if (txReason === "expired") return showToast("超過時間囉，揪團已結束", "error");
+        if (txReason === "already") return showToast("你已經回覆過這次邀請了");
+        if (txReason === "replaced" || txReason === "missing") return showToast("這場揪團已結束或已更新", "error");
+        return showToast("回覆未完成，請稍後再試", "error");
+      }
+
+      dismissedInviteId = targetInviteId;
+      localStorage.setItem(DISMISSED_INVITE_KEY, dismissedInviteId);
+
+      if (awardSelf) awardInvitePoints(myRole, INVITE_AGREE_PTS, "同意揪烤吐司");
+      if (awardSender) awardInvitePoints(senderName, INVITE_SENDER_PTS, "發起揪烤吐司（成功）");
+
       document.getElementById("invite-incoming-modal").classList.remove("show");
-      showToast(textMap[status] || "已送出回覆");
+      if (status === "agree") {
+        playPointsChime();
+        showToast(awardSelf ? `已同意！獲得 +${INVITE_AGREE_PTS} 點` : "已同意！");
+      } else {
+        playDeclineThump();
+        showToast("已回覆「不同意」");
+      }
     });
   }
 
   function cancelActiveInvite() {
     if (!inviteRef) return;
     inviteRef.remove().then(() => {
+      stopInviteCountdown();
       document.getElementById("invite-incoming-modal").classList.remove("show");
-      showToast("已結束這次邀請");
+      showToast("已結束這次揪團");
     });
   }
 
